@@ -29,6 +29,9 @@ export const ConfigSchema = z.object({
 
 const LabelSchema = z.looseObject({ id: z.number(), name: z.string() })
 
+/** Answer of GET /api/v1/labels (main API): a bare array; `color` is a CSS color or empty. */
+export const LabelListSchema = z.array(LabelSchema.extend({ color: z.string().nullish() }))
+
 /** A checklist item of a chore. `completedAt` is set while it is checked off; `parentId` nests it under another. */
 const SubTaskSchema = z.looseObject({
   id: z.number(),
@@ -103,11 +106,7 @@ const choreFields = {
   priority: z.number().int().min(1).max(4).optional().describe('Donetick priority number, 1 to 4.'),
   points: z.number().int().min(0).max(100).optional(),
   assigned_to: idInput.optional().describe('User id from list_members.'),
-  label_ids: z
-    .array(idInput)
-    .max(20)
-    .optional()
-    .describe('Label ids, replacing the current ones; ids and names are in the `labels` of list_chores.'),
+  label_ids: z.array(idInput).max(20).optional().describe('Label ids from list_labels, replacing the current ones.'),
 }
 
 export const ListChoresInputSchema = z.object({

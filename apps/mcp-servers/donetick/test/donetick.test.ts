@@ -41,6 +41,11 @@ const labels = [
   { id: 3, name: 'Renovation' },
   { id: 4, name: 'Work' },
 ]
+// GET /api/v1/labels: also a label no chore uses, and one without a color
+const labelList = [
+  ...labels.map((label) => ({ ...label, color: '#80cbc4', created_by: 1 })),
+  { id: 5, name: 'Garden', color: '', created_by: 1 },
+]
 const chores: FakeChore[] = [
   {
     id: 1,
@@ -178,6 +183,7 @@ const toStoredChore = (body: Record<string, unknown>, id: number, old?: FakeChor
 
 /** Donetick's main API (/api/v1): one chore, the whole-chore edit, create, and checking a subtask off. */
 const answerMainApi = (method: string, pathname: string, raw: string): [number, unknown] | undefined => {
+  if (method === 'GET' && pathname === '/api/v1/labels') return [200, labelList] // a bare array, no `res`
   const choreRoute = /^\/api\/v1\/chores\/(\d+)$/.exec(pathname)
   if (method === 'GET' && choreRoute) {
     const chore = chores.find((candidate) => candidate.id === Number(choreRoute[1]))
@@ -381,6 +387,7 @@ try {
     'complete_subtask',
     'create_chore',
     'list_chores',
+    'list_labels',
     'list_members',
     'update_chore',
     'update_subtasks',
@@ -443,6 +450,15 @@ try {
     2,
     'GET retried once',
   )
+
+  // list_labels: main API, every label (also unused ones), sorted by name, empty color as null
+  assert.deepEqual(await callJson('list_labels'), [
+    { id: 5, name: 'Garden', color: null },
+    { id: 2, name: 'Gifts', color: '#80cbc4' },
+    { id: 1, name: 'Health', color: '#80cbc4' },
+    { id: 3, name: 'Renovation', color: '#80cbc4' },
+    { id: 4, name: 'Work', color: '#80cbc4' },
+  ])
 
   // create_chore: main API (the eAPI's create would drop most fields); the answer is the stored chore
   const created = await callJson('create_chore', {

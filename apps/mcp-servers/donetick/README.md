@@ -13,6 +13,7 @@ is no tool that deletes a chore.
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | `list_chores`      | Chores, earliest due date first. Filters: `status`, `label`, `search`, `due_before`, `limit`.      |
 | `list_members`     | Circle members; their `userId` is the `assigned_to` of the write tools.                            |
+| `list_labels`      | All labels (also unused ones), by name; their `id` is what `label_ids` of the write tools take.    |
 | `create_chore`     | New chore: name, description, schedule, due date, priority, points, assignee, label ids, subtasks. |
 | `update_chore`     | Changes the given fields; the rest stays. `is_active: false` archives.                             |
 | `complete_chore`   | Marks a chore done, optionally with a note.                                                        |
@@ -64,6 +65,8 @@ There is no public reference. The facts below come from Donetick's source (`inte
   - Its create and update **write only name, description and due date**; priority, points, labels, assignee and
     subtasks would be silently dropped. So this server does not use them.
 - Main API, used for all other writes:
+  - `GET /api/v1/labels` is the user's own and the circle's labels, a bare array `[{ id, name, color, created_by }]`
+    (no `res` wrapper).
   - `GET /api/v1/chores/{id}` is one chore with every field, wrapped as `{ "res": chore }`.
   - `POST /api/v1/chores/` creates a chore (subtasks included) and answers only `{ "res": <new id> }`.
   - `PUT /api/v1/chores/` (the id is in the body) **replaces the whole chore and clears every field left out**. So an
