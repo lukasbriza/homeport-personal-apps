@@ -6,9 +6,7 @@ tags: [animation, scroll, reanimated, rerender]
 
 ## Scroll position belongs in a shared value
 
-Storing scroll offset in `useState` (via `onScroll` + `setState`) re-renders the screen on every
-scroll frame — the classic RN jank. Capture it with `useAnimatedScrollHandler` into a shared value
-and read it in worklets.
+Scroll offset in `useState` (via `onScroll` + `setState`) re-renders screen every scroll frame. Classic RN jank. Capture with `useAnimatedScrollHandler` into shared value, read in worklets.
 
 **Avoid:**
 
@@ -30,4 +28,4 @@ const headerStyle = useAnimatedStyle(() => ({ opacity: interpolate(offset.value,
 <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16}>
 ```
 
-Same rule for any per-frame gesture/animation signal: keep it off React state.
+Same rule for any per-frame gesture/animation signal: keep off React state.

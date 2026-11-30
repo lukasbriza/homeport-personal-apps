@@ -6,9 +6,7 @@ tags: [animation, reanimated, rerender]
 
 ## Shared/derived values, not React state
 
-Driving an animation from `useState` re-renders the component on **every frame** and hops the
-JS↔native bridge. Keep animated values in `useSharedValue`; compute dependent values with
-`useDerivedValue` — both live on the UI thread and never trigger a React render.
+Animation driven by `useState` re-renders component **every frame**, hops JS↔native bridge. Keep animated values in `useSharedValue`; compute dependent values with `useDerivedValue`. Both live on UI thread, never trigger React render.
 
 **Avoid:**
 
@@ -30,5 +28,4 @@ useEffect(() => {
 }, [x])
 ```
 
-Read shared values only inside worklets (`useAnimatedStyle`, `useDerivedValue`, gesture callbacks).
-To pull a value back to JS deliberately, use `runOnJS`.
+Read shared values only inside worklets (`useAnimatedStyle`, `useDerivedValue`, gesture callbacks). Pull value back to JS deliberately with `runOnJS`.

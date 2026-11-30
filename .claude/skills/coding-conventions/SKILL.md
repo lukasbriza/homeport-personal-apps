@@ -1,14 +1,11 @@
 ---
 name: coding-conventions
-description: Use when writing, editing, or reviewing any code in this monorepo — TypeScript, React/MUI, Next.js, React Native (Expo), or NestJS: components, hooks, routes, modules, types, state, or naming. Covers conventions on top of @lukasbriza/eslint-config; read references/<framework>.md for framework specifics.
+description: Use when writing, editing, or reviewing any code in this monorepo — TypeScript, React/MUI, Next.js, React Native (Expo), or NestJS — components, hooks, routes, modules, types, state, or naming. Covers conventions on top of @lukasbriza/eslint-config; read references/<framework>.md for framework specifics.
 ---
 
 ## Overview
 
-Cross-cutting conventions for the whole monorepo. Mechanical rules (formatting, import order,
-`import type`, unused vars, quotes, `type` over `interface`) are **enforced by
-`@lukasbriza/eslint-config` + `prettier-config`** — don't restate them; this skill covers what
-tooling can't. For framework specifics, read the matching reference:
+Cross-cutting conventions, whole monorepo. Mechanical rules (formatting, import order, `import type`, unused vars, quotes, `type` over `interface`) **enforced by `@lukasbriza/eslint-config` + `prettier-config`**. Don't restate. Skill covers what tooling can't. Framework specifics → read matching reference:
 
 | Working on… | Read |
 |---|---|
@@ -17,13 +14,13 @@ tooling can't. For framework specifics, read the matching reference:
 | Next.js App Router, RSC, i18n | `references/nextjs.md` |
 | NestJS modules, DTOs, Prisma | `references/nestjs.md` |
 
-Performance is a separate axis — see the `web-performance` (web/Next) and `native-performance` (Expo/RN) skills.
+Performance separate axis → see `web-performance` (web/Next) and `native-performance` (Expo/RN) skills.
 
 ## When to Use
 
-- Writing or editing any `.ts` / `.tsx` file
-- Reviewing a diff for convention adherence
-- Naming, structuring, or typing something
+- Write or edit any `.ts` / `.tsx` file
+- Review diff for convention adherence
+- Name, structure, or type something
 
 ## Naming
 
@@ -35,12 +32,12 @@ Performance is a separate axis — see the `web-performance` (web/Next) and `nat
 | Constant / enum value | `SCREAMING_SNAKE_CASE` | `DEFAULT_LOCALE` |
 | CSS class / variable | `kebab-case` / `--prefix-name` | `.badge`, `--ion-color-primary` |
 
-Boolean variables — required prefixes:
+Boolean variables — prefix required:
 
 | Prefix | Meaning | Example |
 |---|---|---|
 | `is*` | state / type check | `isProvided`, `isEligible` |
-| `has*` | presence of a value | `hasTheme` |
+| `has*` | value present | `hasTheme` |
 | `should*` | conditional intent | `shouldForwardProp` |
 | `allow*` / `with*` | permission / feature flag | `withPrisma` |
 
@@ -54,37 +51,40 @@ Handler naming:
 
 ## Functions & types
 
-- **Arrow-function consts**, not `function` declarations. Exceptions: generator functions, and
-  Next route handlers (`export const GET = async …` preferred, `function` allowed). `class` only
-  for Nest providers/decorated classes and custom `Error` subclasses.
-- **Named exports.** Default export only where a framework requires it (Next `page`/`layout`
-  re-exports, Nest `bootstrap`, config files).
+- **Arrow-function consts**, not `function` declarations. Exceptions: generator functions, Next route handlers (`export const GET = async …` preferred, `function` allowed). `class` only for Nest providers/decorated classes + custom `Error` subclasses.
+- **Named exports.** Default export only where framework requires (Next `page`/`layout` re-exports, Nest `bootstrap`, config files).
 - `type` over `interface` (enforced). `interface` only for MUI module augmentation.
-- Compose types with `Pick` / `Omit` / `&` instead of re-declaring shapes.
-- `ReactNode` for children — never `JSX.Element`. Import React types directly
-  (`import type { ChangeEvent } from 'react'`), never `React.ChangeEvent`.
+- Compose types with `Pick` / `Omit` / `&`, no re-declared shapes.
+- `ReactNode` for children — never `JSX.Element`. Import React types direct (`import type { ChangeEvent } from 'react'`), never `React.ChangeEvent`.
 
 ## Control flow
 
+<<<<<<< ours
 - **Early return** over `if/else` nesting — keep the happy path flat.
 - **No nested ternaries** (enforced) — use `if / else if` or early returns. A single short
   ternary in JSX or a `const` is fine.
 - Prefer `.map/.filter/.reduce/.forEach`; use `for…of` only for `break`/`continue` or sequential `await`.
 - `?.` + `??` for null/undefined; be explicit (`=== null`) only when the distinction matters.
+=======
+- **Early return** over `if/else` nesting. Happy path flat.
+- **No nested ternaries** (enforced) → `if / else if` or early return. Single short ternary in JSX or `const` OK.
+- Prefer `.map/.filter/.reduce/.forEach`. `for…of` only for `break`/`continue` or sequential `await`.
+- **No `await` inside argument** (`toView(await findOwned(id))`, `fn(a, await b())`): await into named `const` first, then pass. One thing per line. Tests: assert promise with `await expect(promise).resolves.toEqual(…)`, not `expect(await promise)`.
+- `?.` + `??` for null/undefined. Explicit (`=== null`) only when distinction matters.
+>>>>>>> theirs
 
 ## Comments
 
-- One short line, plain English a junior reads at a glance. No multi-line prose, no insider jargon.
-- Comment only non-obvious logic, workarounds, guards. Default to no comment.
-- Never restate well-named code. If a "why" doesn't fit one line, rename the symbol instead.
+- One short line, plain English, junior gets it at glance. No multi-line prose, no insider jargon.
+- Comment only non-obvious logic, workarounds, guards. Default: no comment.
+- Never restate well-named code. "Why" not fit one line → rename symbol.
 
 ## Boundaries
 
-- A package's public API is `src/index.ts`. Import from the package root (`@lukasbriza/x`), never
-  deep-import internals.
-- Shared config is consumed as packages, never copied.
+- Package public API = `src/index.ts`. Import from package root (`@lukasbriza/x`), never deep-import internals.
+- Shared config consumed as packages, never copied.
 - Never edit generated output: `dist/`, `build/`, `.next/`, `*.generated.*`, prisma `generated/`.
-- Edit conventions in `templates/` + shared packages, not in scaffolded copies.
+- Edit conventions in `templates/` + shared packages, not scaffolded copies.
 
 ## Common Mistakes
 
@@ -95,4 +95,4 @@ Handler naming:
 | Nested ternary | `if / else if` or early return |
 | Deep import `@lukasbriza/theme/src/...` | import from `@lukasbriza/theme` |
 | `React.ReactNode` | `import type { ReactNode } from 'react'` |
-| Restating code in a comment | delete it or rename the symbol |
+| Restating code in comment | delete or rename symbol |

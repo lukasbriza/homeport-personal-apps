@@ -1,6 +1,18 @@
 {
   "includeCoAuthoredBy": false,
   "outputStyle": "Quick Scan",
+  "disableClaudeAiConnectors": true,
+  "enableAllProjectMcpServers": true,
+  "permissions": {
+    "deny": [
+      "Read(./pnpm-lock.yaml)",
+      "Read(./graphify-out/**)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/.turbo/**)",
+      "Read(./**/*.tsbuildinfo)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

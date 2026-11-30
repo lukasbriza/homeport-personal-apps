@@ -6,10 +6,9 @@ tags: [rerender, useState, useCallback, closures]
 
 ## `setX(curr => …)` avoids stale closures and unstable callbacks
 
-When the next state depends on the current state, use the updater form. It removes the state from
-the callback's deps (stable reference, fewer child re-renders) and can't read a stale value.
+Next state depends on current state → use updater form. Removes state from callback deps (stable ref, fewer child re-renders), can't read stale value.
 
-**Incorrect — `items` dep recreates the callback / risks a stale closure:**
+**Incorrect — `items` dep recreates callback / stale closure risk:**
 
 ```tsx
 const addItems = useCallback((next: Item[]) => setItems([...items, ...next]), [items])
@@ -21,5 +20,5 @@ const addItems = useCallback((next: Item[]) => setItems([...items, ...next]), [i
 const addItems = useCallback((next: Item[]) => setItems((curr) => [...curr, ...next]), [])
 ```
 
-Use whenever `setState` reads the previous value (handlers, async, inside `useCallback`/`useMemo`).
-The direct form is fine for static values or values that come only from arguments/props.
+Use whenever `setState` reads previous value (handlers, async, inside `useCallback`/`useMemo`).
+Direct form fine for static values or values only from arguments/props.

@@ -6,9 +6,7 @@ tags: [rerender, components, remount]
 
 ## Define components at module scope, pass props
 
-Defining a component inside another creates a new component type every render — React remounts it,
-destroying its state and DOM and re-running effects. (Symptoms: inputs lose focus per keystroke,
-animations restart, scroll resets.)
+Component defined inside another = new component type every render. React remounts it: state + DOM destroyed, effects re-run. (Symptoms: input lose focus each keystroke, animations restart, scroll reset.)
 
 **Incorrect — `Avatar` remounts on every render:**
 

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ssh": {
+      "type": "http",
+      "url": "https://mcp.lukasbriza.eu/ssh/mcp",
+      "headersHelper": "node .claude/hooks/mcp-token.mjs ssh"
+    }
+  }
+}

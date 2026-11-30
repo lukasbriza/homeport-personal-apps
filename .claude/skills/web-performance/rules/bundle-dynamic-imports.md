@@ -6,10 +6,9 @@ tags: [bundle, dynamic-import, code-splitting]
 
 ## Defer heavy components off the initial bundle
 
-Load large components that aren't needed for first paint with `next/dynamic`, so they don't
-ship in the main chunk (helps TTI/LCP).
+Load big components not needed for first paint via `next/dynamic`. Keep out of main chunk (helps TTI/LCP).
 
-**Incorrect — the editor bundles with the main chunk:**
+**Incorrect — editor bundles with main chunk:**
 
 ```tsx
 import { MonacoEditor } from './monaco-editor'
@@ -29,6 +28,4 @@ const MonacoEditor = dynamic(() => import('./monaco-editor').then((m) => m.Monac
 const CodePanel = ({ code }: { code: string }) => <MonacoEditor value={code} />
 ```
 
-Use `ssr: false` for client-only widgets (editors, charts, maps). Pair with a `loading`
-fallback for perceived speed. Don't dynamic-import small or above-the-fold components — the
-extra request isn't worth it.
+Use `ssr: false` for client-only widgets (editors, charts, maps). Pair with `loading` fallback for perceived speed. No dynamic import for small or above-the-fold components — extra request not worth it.

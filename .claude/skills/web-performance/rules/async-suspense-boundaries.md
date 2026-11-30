@@ -6,10 +6,9 @@ tags: [async, suspense, streaming, rsc]
 
 ## Wrap slow data in Suspense, don't block the layout
 
-In Server Components, don't `await` data before returning the whole layout — wrap only the slow
-part in `<Suspense>` so the shell paints immediately and data streams in.
+In Server Components, no `await` data before returning whole layout. Wrap only slow part in `<Suspense>`. Shell paints now, data streams in.
 
-**Incorrect — the whole page waits for data:**
+**Incorrect — whole page waits for data:**
 
 ```tsx
 const Page = async () => {
@@ -48,7 +47,7 @@ const DataDisplay = async () => {
 }
 ```
 
-**Share one fetch across siblings** — start the promise in the parent, unwrap with `use()`:
+**Share one fetch across siblings** — start promise in parent, unwrap with `use()`:
 
 ```tsx
 import { Suspense, use } from 'react'
@@ -75,5 +74,4 @@ const DataSummary = ({ dataPromise }: { dataPromise: Promise<Data> }) => {
 }
 ```
 
-**Don't** use for layout-affecting or above-the-fold SEO content, tiny fast queries, or where the
-loading→content jump (layout shift) hurts UX. Trade-off: faster paint vs layout shift.
+**Don't** use for: layout-affecting or above-the-fold SEO content, tiny fast queries, or cases where loading→content jump (layout shift) hurts UX. Trade-off: faster paint vs layout shift.

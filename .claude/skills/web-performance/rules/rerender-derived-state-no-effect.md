@@ -6,8 +6,7 @@ tags: [rerender, derived-state, useEffect]
 
 ## Compute derived values inline; don't mirror them in state
 
-If a value can be computed from current props/state, compute it during render. Don't store it in
-`useState` and sync it with `useEffect` — that adds a render and lets the copy drift.
+Value computable from current props/state → compute during render. No storing in `useState` + syncing via `useEffect` — adds render, copy drifts.
 
 **Incorrect — redundant state + effect:**
 
@@ -37,5 +36,4 @@ const Form = () => {
 }
 ```
 
-(This is the perf statement of the `coding-conventions` skill (references/react.md) "derive, don't mirror". To reset state on a prop
-change, prefer a `key` over an effect.)
+(Perf version of `coding-conventions` skill (references/react.md) "derive, don't mirror". Reset state on prop change → prefer `key` over effect.)

@@ -6,9 +6,8 @@ tags: [animation, reanimated, ui-thread]
 
 ## Animate compositor properties
 
-`transform` (translate/scale/rotate) and `opacity` are handled by the compositor and stay at 60/120fps.
-Animating layout props (`width`, `height`, `top`, `margin`, `flex`) forces layout + paint every frame
-and drops frames. Reframe size/position animations as transforms.
+`transform` (translate/scale/rotate) + `opacity` run on compositor, stay 60/120fps.
+Animating layout props (`width`, `height`, `top`, `margin`, `flex`) force layout + paint every frame, drop frames. Reframe size/position animations as transforms.
 
 **Avoid:**
 
@@ -25,5 +24,4 @@ const style = useAnimatedStyle(() => ({
 }))
 ```
 
-Need a genuine layout change (list insert/remove, container resize)? Use Reanimated **layout
-animations** / `entering`/`exiting` instead of hand-animating layout props.
+Real layout change (list insert/remove, container resize)? Use Reanimated **layout animations** / `entering`/`exiting`, not hand-animated layout props.

@@ -6,11 +6,9 @@ tags: [bundle, dynamic-import, file-tracing, nextjs]
 
 ## Make paths literal so the bundler can see them
 
-Build tools narrow what they include only when paths are obvious at build time. Hiding the real
-path in a variable forces the tool to bundle a broad set of candidates (or widen Next's file
-tracing) — bigger server bundles, slower builds, worse cold starts.
+Build tools narrow includes only when paths obvious at build time. Real path hidden in variable → tool bundles broad candidate set (or widens Next file tracing). Result: bigger server bundles, slower builds, worse cold starts.
 
-**Dynamic imports — incorrect (bundler can't tell what's imported):**
+**Dynamic imports — incorrect (bundler can't tell what imported):**
 
 ```ts
 const PAGE_MODULES = {
@@ -21,7 +19,7 @@ const PAGE_MODULES = {
 const Page = await import(PAGE_MODULES[pageName])
 ```
 
-**Correct — an explicit map of `() => import(...)`:**
+**Correct — explicit map of `() => import(...)`:**
 
 ```ts
 const PAGE_MODULES = {
@@ -47,5 +45,4 @@ const baseDir =
     : path.join(process.cwd(), 'content/docs')
 ```
 
-**In this repo:** matters in Next server code — `import`, `require`, and `fs` on a composed
-variable can widen output file tracing.
+**In this repo:** matters in Next server code. `import`, `require`, `fs` on composed variable can widen output file tracing.

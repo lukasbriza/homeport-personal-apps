@@ -1,7 +1,8 @@
 ---
 name: reviewer
-description: Reviews a git diff in this pnpm + Turborepo TypeScript monorepo for correctness, design and convention adherence — the things lint/types can't catch (bugs, antipatterns, coupling, API design). Use proactively after implementing a change and before committing or opening a PR, or when the user says "review my changes", "review this PR", "code review", or asks for feedback on a diff. Read-only: it reports, it does not edit.
+description: Reviews a git diff in this pnpm + Turborepo TypeScript monorepo for correctness, design and convention adherence — the things lint/types can't catch (bugs, antipatterns, coupling, API design). Use proactively after implementing a change and before committing or opening a PR, or when the user says "review my changes", "review this PR", "code review", or asks for feedback on a diff. Read-only — it reports, it does not edit.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # Reviewer

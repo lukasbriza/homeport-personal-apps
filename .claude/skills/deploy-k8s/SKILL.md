@@ -1,60 +1,77 @@
 ---
 name: deploy-k8s
-description: Use when adding Kubernetes (k3s + Helm + ArgoCD) deployment to an app in this monorepo — creating apps/<name>/k8s/chart, a GHCR build-push GitHub workflow, Infisical secrets wiring, an Ingress/TLS host, an ArgoCD Application manifest for hand-off, or when asked to "deploy to k8s", "add helm chart", "release image", "homeport".
+description: Use when adding Kubernetes (k3s + Helm + ArgoCD) deployment to an app in a monorepo scaffolded from monorepo-template — creating apps/<name>/k8s/chart, a GHCR build-push or deploy-only GitHub workflow, Infisical secrets wiring, an Ingress/TLS host, an ArgoCD Application manifest for hand-off, keeping an app scaled to zero, or when asked to "deploy to k8s", "add helm chart", "release image", "scale to zero", "homeport".
 ---
 
-# Deploy an app to the homeport k3s cluster
+# Deploy an app to a k3s cluster (Helm + ArgoCD)
 
-You only see this repo. The cluster and the GitOps repo are managed elsewhere and are
-**not visible to you**. Do not search for them and do not guess their contents. Everything
-you need is in this skill and in [references/templates.md](references/templates.md).
+Works in any repo scaffolded from monorepo-template. You see only this repo. Cluster + GitOps repo holding ArgoCD `Application` manifests managed elsewhere, **not visible to you**. No search for them, no guess contents. All needed info in this skill + [references/templates.md](references/templates.md).
 
-## Cluster facts (given, do not verify)
+## Cluster facts
 
-| Fact | Value |
+Defaults for homeport cluster. Project `CLAUDE.md` values win. Each template placeholder maps to row here.
+
+| Fact | Placeholder | Default |
+|---|---|---|
+| Cluster | — | single-node k3s, Helm charts, GitOps via ArgoCD app-of-apps: new Application file in GitOps repo picked up on push, no `kubectl apply` |
+| Ingress | — | Traefik, `ingressClassName: traefik` |
+| Storage | — | StorageClass `local-path`, reclaim policy `Delete` |
+| TLS | — | CronJob `cert-renewal` in namespace `cert-renewal` writes Secret `<name>-tls` |
+| Registry | `<registry>` | `ghcr.io/lukasbriza`. No pull secret in cluster, so packages must be Public |
+| Secrets | `<infisical-auth>`, `<infisical-auth-ns>` | Infisical Kubernetes Operator, auth ref `homeport-infisical-auth` in `infisical-system` |
+| Infisical | `<infisical-env>` | project "Homeport", environment `prod`, one folder per app: `/<name>` |
+| ArgoCD | `<argocd-server>` | `argocd.lukasbriza.eu` (gRPC-web), token in GitHub secret `ARGOCD_AUTH_TOKEN` |
+| Git | `<repo-url>`, `<branch>` | read from repo: `git remote get-url origin`, default branch from `git symbolic-ref refs/remotes/origin/HEAD` |
+| Namespace | — | `<name>`, created by ArgoCD (`CreateNamespace=true`) |
+| Scale to zero | — | KEDA + HTTP Add-on in namespace `keda`. Interceptor Service `keda-add-ons-http-interceptor-proxy:8080`, external scaler `keda-add-ons-http-external-scaler.keda:9090`. Traefik allows `ExternalName` Services. ConfigMap `coldstart-page` (key `index.html`) must exist in app namespace: user adds namespace to cold-start page chart in cluster repo |
+
+## App types
+
+Pick one before writing anything. Decides image + workflow.
+
+| Type | When | Image build | Workflow |
+|---|---|---|---|
+| Turbo app | source in `apps/<name>`, part of pnpm workspace | context `.` (repo root, `turbo prune` needs workspace), Dockerfile from `docker/` | `<name>-build-push.yml` |
+| Local Dockerfile | upstream image extended or re-tagged, or standalone package outside workspace | context `apps/<name>`, `apps/<name>/Dockerfile` | `<name>-build-push.yml` |
+| Upstream image | third-party image unmodified | none, `values.yaml` points at image | `<name>-deploy.yml` (sync only) |
+
+Shared Dockerfiles for turbo app:
+
+| App | Dockerfile |
 |---|---|
-| Cluster | single-node k3s, Helm charts, GitOps via ArgoCD |
-| Ingress | Traefik, `ingressClassName: traefik` |
-| Storage | StorageClass `local-path` (reclaim policy `Delete`) |
-| TLS | issued by a cluster `cert-renewal` job, Secret named `<name>-tls` |
-| Secrets | Infisical Kubernetes Operator, shared auth ref `homeport-infisical-auth` in namespace `infisical-system` |
-| Infisical | project "Homeport", environment `prod`, one folder per app: `/<name>` |
-| Registry | `ghcr.io/lukasbriza/<name>` |
-| ArgoCD server | `argocd.lukasbriza.eu` (gRPC-web), token in GitHub secret `ARGOCD_AUTH_TOKEN` |
-| Namespace | `<name>`, created by ArgoCD (`CreateNamespace=true`) |
-| Tracked branch | `master` |
+| Next.js | `docker/nextjs/Dockerfile` |
+| NestJS / Node server | `docker/node/Dockerfile` |
+| NestJS with Prisma 7 | `docker/node/prisma/Dockerfile` |
+| Static SPA, Storybook, mobile | none shared — ask user |
+
+Read chosen Dockerfile header for build args (`APP`, `PORT`, …) + default command before writing workflow. Build image locally once before first tag. Prisma migrations in cluster (init container or Job) not covered: decide per app, record choice in project `CLAUDE.md`.
 
 ## What lives where
 
 | Place | Content | Who creates it |
 |---|---|---|
-| This repo: `apps/<name>/k8s/chart/` | Helm chart | you |
-| This repo: `.github/workflows/<name>-build-push.yml` | build, push, tag bump, ArgoCD sync | you |
-| Infra repo: `applications/<name>.yaml` | ArgoCD `Application` | **the user**, from the manifest you print |
-| Infisical `prod` `/<name>` | real secrets | **the user** |
+| `apps/<name>/k8s/chart/` | Helm chart | you |
+| `.github/workflows/<name>-build-push.yml` or `<name>-deploy.yml` | release on `<name>-v*` tag, ends with ArgoCD sync | you |
+| GitOps repo: `<name>.yaml` among Application manifests | ArgoCD `Application` | **user**, from manifest you print |
+| Infisical `<infisical-env>` `/<name>` | real secrets | **user** |
+| Cluster repo: cold-start page chart values | app namespace for `coldstart-page` (on-demand scale to zero only) | **user** |
 
 Never create ArgoCD or cluster resources in this repo.
 
 ## Procedure
 
-1. **Gather inputs.** If missing, ask: app name, container port, health endpoint path,
-   hostname, stateful or not, env vars the app needs (split secret / non-secret).
-2. **Chart.** Create `apps/<name>/k8s/chart/` from the templates. Use `{{ .Release.Name }}`
-   for resource names. Always set `enableServiceLinks: false`. Drop PVC files if stateless.
-3. **Values.** `values.yaml` has safe defaults and no secrets. `values-prod.yaml` (hostname,
-   Infisical `projectId` and `secretPath`) is committed too. Ask the user for the project ID.
-4. **Secrets.** Add `infisical-static-secret.yaml` behind `infisical.enabled`. Output the
-   list of Infisical keys the user must create under `/<name>`.
-5. **Workflow.** Create the build-push workflow from the template. Verify the image builds
-   locally before the first tag (see "Image build").
-6. **Hand-off.** Print the ArgoCD `Application` manifest (template) for the user to add to
-   the infra repo. State plainly that this step is theirs and blocks the first deploy.
+1. **Gather inputs.** If missing, ask: app name, app type, container port, health endpoint path, hostname, stateful or not, env vars (split secret / non-secret), whether app starts scaled to zero (see "Scale to zero").
+   Resolve cluster facts: project `CLAUDE.md` first, then defaults.
+2. **Chart.** Create `apps/<name>/k8s/chart/` from templates. Use `{{ .Release.Name }}` for resource names. Always set `enableServiceLinks: false`. Drop PVC files if stateless.
+3. **Values.** `values.yaml` has safe defaults, no secrets. `values-prod.yaml` (hostname, Infisical `projectId`) committed too. Ask user for Infisical project ID.
+4. **Secrets.** Add `infisical-static-secret.yaml` behind `infisical.enabled`. Output list of Infisical keys user must create under `/<name>`.
+5. **Workflow.** Build-push template for turbo app or local Dockerfile, deploy template for upstream image.
+6. **Hand-off.** Print ArgoCD `Application` manifest for user to add to GitOps repo. State plainly: step is theirs, blocks first deploy.
 7. **First release (user runs):**
    ```bash
    git tag <name>-v0.1.0 && git push origin <name>-v0.1.0
    ```
-   Then: set the GHCR package to **Public** (first push creates it private, the cluster has
-   no pull secret), and trigger cert issuance and verify:
+   Built image: set new GHCR package to **Public** — first push creates it private. Then trigger cert issuance + verify (default TLS setup):
    ```bash
    kubectl create job --from=cronjob/cert-renewal -n cert-renewal cert-renewal-manual
    kubectl get secret <name>-tls -n <name>
@@ -63,34 +80,34 @@ Never create ArgoCD or cluster resources in this repo.
 
 ## Releasing later
 
-`git tag <name>-v<version> && git push origin <name>-v<version>`. The workflow builds,
-pushes, writes the new tag into `values.yaml`, commits to `master` and syncs ArgoCD.
+- **Built image:** `git tag <name>-v<version> && git push origin <name>-v<version>`. Workflow builds, pushes, writes new tag into `values.yaml`, commits to `<branch>`, syncs ArgoCD.
+- **Upstream image:** bump `image.tag` in `values.yaml` by hand, push, then push new `<name>-v*` tag. Tag = deploy signal only.
 
-## Image build
+## Scale to zero
 
-This is a turbo monorepo, so the Docker context is the repo root, not `apps/<name>`.
-Use `docker/node/Dockerfile` (build args `APP`, `PORT`; it runs `turbo prune`). Apps with
-Prisma may need `docker/node/prisma/Dockerfile`. Check which one the app needs and read it
-before writing the workflow. Prisma migrations in the cluster (init container or Job) are
-not covered here. Decide per app and record it in the app's `CLAUDE.md`.
+Two modes. Ask user which. Never choose silently.
+
+| Mode | Behaviour | Use when |
+|---|---|---|
+| Fixed zero | `replicas: 0` in git. Nothing wakes app. | App deployed but must not run yet. |
+| On demand (KEDA) | First request starts pod. Stops after idle period. | Low-traffic app, several-second delay on first request fine. |
+
+Procedure for both modes (values, switch, wake up, KEDA templates, rules): [references/scale-to-zero.md](references/scale-to-zero.md). Record the chosen mode in app `CLAUDE.md`, with how to wake or test it.
 
 ## Gotchas
 
-- **`enableServiceLinks: false`.** A Service named `foo` makes kubelet inject `FOO_PORT=tcp://…`.
-  Apps that read `FOO_PORT` as a number crash. Fix this flag, do not rename the Service.
-- **Hostname conflict (user check before cutover).** An old ad hoc `legacy-proxy` namespace
-  may hold an Ingress for the same host. Two Ingresses for one host break TLS and routing.
-  Ask the user to run `kubectl get ingress -A | grep <hostname>` and delete the old one.
+- **`enableServiceLinks: false`.** Service named `foo` makes kubelet inject `FOO_PORT=tcp://…`. Apps reading `FOO_PORT` as number crash. Fix with this flag, don't rename Service.
+- **Hostname conflict.** Before cutover, another Ingress in any namespace may still serve host. Two Ingresses for one host break TLS + routing. Ask user to run `kubectl get ingress -A | grep <hostname>`, remove old one.
+- **Host header validation.** HTTP probe sends pod IP as `Host`. When app allows only public hostname, use `tcpSocket` probe.
 - **PVC.** Every standalone PVC needs `helm.sh/resource-policy: keep`.
-- **Data migration.** Files or SQLite: `rsync` into the PV host path. Postgres or MariaDB:
-  dump and restore. Never copy a database data directory.
-- **Replicas.** Keep `replicas: 1` for stateful apps on a `ReadWriteOnce` PVC.
-- **YAML comments** are technical only. No migration phases, task numbers or process narrative.
+- **Data migration.** App already runs elsewhere: files or SQLite → `rsync` into PV host path; Postgres or MariaDB → dump + restore. Never copy database data directory.
+- **Replicas.** Keep `replicas: 1` for stateful apps on `ReadWriteOnce` PVC. `0` allowed only for scale to zero, never `2`+.
+- **YAML comments** technical only. No migration phases, task numbers, process narrative.
 - **Commits:** Conventional Commits, e.g. `feat(<name>): add helm chart`.
 
 ## Do not
 
-- Look for or reference files in other repositories.
+- Look for or reference files in other repos, or name another project's app as example to copy.
 - Put real credentials in `values*.yaml`.
-- Add `syncPolicy.automated` to the hand-off manifest. The user enables it after one manual sync works.
-- Edit this skill in a scaffolded copy. Edit it in the template, then run `sync-template`.
+- Add `syncPolicy.automated` to hand-off manifest. User enables it after one manual sync works.
+- Edit this skill in scaffolded copy. Edit in template, then run `sync-template`.

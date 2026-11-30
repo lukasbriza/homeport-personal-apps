@@ -6,8 +6,7 @@ tags: [bundle, preload, hover, prefetch]
 
 ## Warm up a lazy bundle on hover/focus
 
-For a component you load lazily (`bundle-dynamic-imports`), kick off its `import()` on the first
-sign of intent — hover or focus — so it's ready by the time the user clicks.
+Lazy-loaded component (`bundle-dynamic-imports`): fire its `import()` on first intent sign (hover or focus). Bundle ready by click.
 
 ```tsx
 const EditorButton = ({ onClick }: { onClick: () => void }) => {
@@ -23,6 +22,6 @@ const EditorButton = ({ onClick }: { onClick: () => void }) => {
 }
 ```
 
-Same idea when a flag flips on: `void import('./monaco-editor')` in an effect keyed on the flag.
-The `import()` is cached, so preloading + the later lazy load share one request. Keep the
-`typeof window` guard so it doesn't land in the server bundle.
+Same for flag flip on: `void import('./monaco-editor')` in effect keyed on flag.
+`import()` cached, so preload + later lazy load share one request. Keep
+`typeof window` guard so it stays out of server bundle.

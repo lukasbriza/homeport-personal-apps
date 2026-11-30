@@ -6,8 +6,7 @@ tags: [lists, rerender, memo]
 
 ## Stable row identity keeps virtualization cheap
 
-A new `renderItem`/`keyExtractor` function or an inline row component on every render defeats the
-list's bail-out and re-renders visible rows. Define them once and memoize the row.
+New `renderItem`/`keyExtractor` fn or inline row component each render defeats list bail-out, re-renders visible rows. Define once, memoize row.
 
 **Avoid:**
 
@@ -31,6 +30,6 @@ const keyExtractor = (item: Item) => item.id
 const renderItem = useCallback(({ item }: { item: Item }) => <Row item={item} onOpen={onOpen} />, [onOpen])
 ```
 
-- `keyExtractor` must return a **stable, unique** id — never the array index for reorderable data.
-- Pass a memoized `onOpen` (stable handler) so `Row`'s `memo` actually holds.
-- On `FlashList`, add `getItemType` for lists that mix row shapes so it recycles per type.
+- `keyExtractor` must return **stable, unique** id — never array index for reorderable data.
+- Pass memoized `onOpen` (stable handler) so `Row`'s `memo` holds.
+- On `FlashList`, add `getItemType` for mixed-shape lists so it recycles per type.

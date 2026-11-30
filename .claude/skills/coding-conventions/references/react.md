@@ -1,16 +1,15 @@
 # React / MUI conventions
 
-Read with `coding-conventions` (base). Applies to the frontend apps and `@lukasbriza/components`.
-Performance rules live in the `web-performance` skill.
+Read with `coding-conventions` (base). Applies to frontend apps + `@lukasbriza/components`.
+Perf rules in `web-performance` skill.
 
 ## Components
 
-- Function components as **arrow consts** with **named export** (library components are
-  re-exported from `src/index.ts`).
-- Props as a `type`, destructured in the signature with defaults: `{ disabled = false }`.
+- Function components as **arrow consts**, **named export** (library components re-exported from `src/index.ts`).
+- Props as `type`, destructured in signature with defaults: `{ disabled = false }`.
 - Conditional props via spread: `{...(id && { id })}` — not `id={id || undefined}`.
 - `clsx` for conditional classes: `clsx('badge', small && 'badge-small', className)`.
-- Keep components small and presentational; push logic into hooks/services.
+- Components small + presentational; logic into hooks/services.
 
 ```tsx
 type BadgeProps = {
@@ -25,7 +24,7 @@ export const Badge = ({ count, className }: BadgeProps) => (
 
 ## Body order (pages / complex components)
 
-`state → hooks → handlers → effects → render`, effects grouped just above `return`.
+`state → hooks → handlers → effects → render`, effects grouped right above `return`.
 
 ```tsx
 const HomePage = async () => {
@@ -40,29 +39,21 @@ const HomePage = async () => {
 
 ## State & effects — antipatterns
 
-- **Derive, don't mirror** — compute from props/state during render; never `useState` + `useEffect`
-  to sync a derived value. To reset state on a prop change, use `key`.
+- **Derive, don't mirror**: compute from props/state during render. Never `useState` + `useEffect` to sync derived value. Reset state on prop change → use `key`.
 - `useEffect` only for real side effects (subscriptions, DOM, network).
-- Don't define a component inside another (remounts it). See `web-performance`: `rerender-*`,
-  `no-inline-components`.
+- No component defined inside another (remounts). See `web-performance`: `rerender-*`, `no-inline-components`.
 
 ## Styling (MUI + emotion)
 
-- Use `styled` from `@lukasbriza/styles` (pre-bound to the theme) — not raw `@mui/system`.
-- Read design tokens from the theme (`useTheme`, `theme.palette/…`); never hard-code colours/sizes.
-- Typography uses custom variants `S/M/L/XL` + `h1..h5`; built-in `body1`/`button`/etc. are disabled
-  by the theme — don't use them.
-- Emotion needs an SSR registry so styles ship with the first paint (no flash):
+- Use `styled` from `@lukasbriza/styles` (pre-bound to theme), not raw `@mui/system`.
+- Design tokens from theme (`useTheme`, `theme.palette/…`). Never hard-code colours/sizes.
+- Typography: custom variants `S/M/L/XL` + `h1..h5`. Built-in `body1`/`button`/etc. disabled by theme — don't use.
+- Emotion needs SSR registry so styles ship with first paint (no flash):
   - **Next (app-next):** `EmotionRegistry` (`src/layout/registry`) using `useServerInsertedHTML`.
-  - **React Router (app-react):** ejected `entry.server.tsx` extracts critical CSS via
-    `@emotion/server` (`renderToString`) — trades RR streaming SSR for flash-free styles; the
-    `CacheProvider` lives in `entry.{server,client}.tsx`.
-  - **React Native (app-mobile):** `@emotion/native` `styled.View`/`styled.Text` — no registry
-    and no SSR (renders on-device); RN style semantics (unitless numbers), not CSS.
-- **One component per folder** (apps too, not just `@lukasbriza/components`): `<name>/` holds
-  `<name>.tsx`, `<name>.styles.ts` (the component's `styled` defs — never inline in JSX), `index.ts`.
-- **Scope split:** global styles (reset/tokens) → `app/styles/` (Emotion `<Global>` in app-react);
-  component styles → local `<name>.styles.ts`. The Emotion cache factory is infra → `app/lib/emotion/`.
+  - **React Router (app-react):** ejected `entry.server.tsx` extracts critical CSS via `@emotion/server` (`renderToString`). Trades RR streaming SSR for flash-free styles. `CacheProvider` lives in `entry.{server,client}.tsx`.
+  - **React Native (app-mobile):** `@emotion/native` `styled.View`/`styled.Text`. No registry, no SSR (renders on-device). RN style semantics (unitless numbers), not CSS.
+- **One component per folder** (apps too, not only `@lukasbriza/components`): `<name>/` holds `<name>.tsx`, `<name>.styles.ts` (component's `styled` defs — never inline in JSX), `index.ts`.
+- **Scope split:** global styles (reset/tokens) → `app/styles/` (Emotion `<Global>` in app-react). Component styles → local `<name>.styles.ts`. Emotion cache factory = infra → `app/lib/emotion/`.
 
 ## Context pattern (three-file split)
 
@@ -70,23 +61,22 @@ const HomePage = async () => {
 |---|---|
 | `types/context.ts` | `ContextBase<T>` type (adds `isProvided: boolean`) |
 | `context/xxx-context.tsx` | `createContext` + Provider; Provider = default export, context = named |
-| `hooks/context/use-xxx.ts` | `useContext` + guard that throws outside the provider |
+| `hooks/context/use-xxx.ts` | `useContext` + guard that throws outside provider |
 
-- Default values set `isProvided: false`; function fields **throw**
-  `new Error('… must be implemented')`, never a silent `() => {}`.
-- Components never call `useContext` directly — always via the `useXxx` hook.
+- Default values set `isProvided: false`. Function fields **throw** `new Error('… must be implemented')`, never silent `() => {}`.
+- Components never call `useContext` directly — always via `useXxx` hook.
 
 ## Component library (@lukasbriza/components)
 
-- One component per folder under `src/`; re-export from `src/index.ts`.
-- Ship a story per component (`stories/<name>/*.stories.ts` + `.mdx`).
+- One component per folder under `src/`. Re-export from `src/index.ts`.
+- Story per component (`stories/<name>/*.stories.ts` + `.mdx`).
 
 ## Common Mistakes
 
 | Mistake | Instead |
 |---|---|
 | `useEffect` to sync derived state | compute during render |
-| Component defined inside a component | hoist it, pass props |
+| Component defined inside component | hoist, pass props |
 | Raw `@mui/system` `styled` | `styled` from `@lukasbriza/styles` |
 | Hard-coded colour/size | theme token |
-| `useContext(Ctx)` in a component | the `useXxx` hook |
+| `useContext(Ctx)` in component | `useXxx` hook |

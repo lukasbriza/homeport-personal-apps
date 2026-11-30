@@ -6,10 +6,9 @@ tags: [bundle, third-party, analytics, defer]
 
 ## Load analytics/logging after hydration
 
-Analytics, logging, and error-tracking don't block interaction — keep them out of the initial
-bundle by loading them client-side with `next/dynamic` (`ssr: false`).
+Analytics, logging, error-tracking don't block interaction — keep out of initial bundle. Load client-side with `next/dynamic` (`ssr: false`).
 
-**Incorrect — ships in the initial bundle:**
+**Incorrect — ships in initial bundle:**
 
 ```tsx
 import { Analytics } from '@vercel/analytics/react'
@@ -43,5 +42,4 @@ const RootLayout = ({ children }: PropsWithChildren) => (
 )
 ```
 
-Applies to any non-critical client widget (analytics, chat, flag clients). For `<script>`-based
-third parties, prefer `next/script` with `strategy="afterInteractive"` / `"lazyOnload"`.
+Applies to any non-critical client widget (analytics, chat, flag clients). `<script>`-based third parties: prefer `next/script` with `strategy="afterInteractive"` / `"lazyOnload"`.

@@ -6,8 +6,7 @@ tags: [async, await, early-return]
 
 ## Defer await into the branch that uses it
 
-Move `await` into the branch that actually needs the value, so paths that return early don't
-block on it. Pairs with early returns.
+Move `await` into branch that needs value. Early-return paths no block on it. Pairs with early returns.
 
 **Incorrect — awaits before the early return:**
 
@@ -35,6 +34,4 @@ const updateResource = async (resourceId: string, userId: string) => {
 }
 ```
 
-Most valuable when the early-return path is common or the deferred call is expensive. General
-form of `async-cheap-condition-before-await`. Don't over-serialize: if two values are always
-needed and independent, prefer `async-parallel`.
+Most value when early-return path common or deferred call expensive. General form of `async-cheap-condition-before-await`. No over-serialize: two values always needed + independent → prefer `async-parallel`.

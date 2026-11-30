@@ -1,23 +1,17 @@
 # GitHub playbook (plan-project, Phase 5)
 
-Writing the plan to GitHub. Projects v2 are owned by a **user or org** and *linked* to a repo.
-`gh project` needs the **`project`** token scope. Flags vary slightly by `gh` version — when
-unsure, run `gh <command> --help` rather than guessing.
+Write plan to GitHub. Projects v2 owned by **user or org**, *linked* to repo.
+`gh project` needs **`project`** token scope. Flags vary by `gh` version. Unsure → run `gh <command> --help`, no guessing.
 
 ## Mechanism — MCP first, then `gh`
 
-Pick at runtime by what is connected:
+Pick at runtime by what connected:
 
-1. **A GitHub MCP connector is connected** → prefer it. Probe once to learn the exact tool
-   names/shapes (they differ per provider), then use its tools for list/create Project, create
-   issue, add issue to Project, pin. The step sequence below (find-or-create Project → roadmap
-   issue → issue per task → add to Project) is identical — only the calls change.
-2. **No GitHub MCP, but `gh` is installed + authed** → use the `gh` playbook below.
-3. **Neither** → Phase 5 fallback: present the plan + task list in chat and offer to create
-   everything once GitHub access (a connector or `gh auth login`) is set up.
+1. **GitHub MCP connector connected** → prefer it. Probe once for exact tool names/shapes (differ per provider). Use its tools for list/create Project, create issue, add issue to Project, pin. Step sequence below same (find-or-create Project → roadmap issue → issue per task → add to Project). Only calls change.
+2. **No GitHub MCP, `gh` installed + authed** → use `gh` playbook below.
+3. **Neither** → Phase 5 fallback: show plan + task list in chat. Offer create all once GitHub access (connector or `gh auth login`) set up.
 
-Note: the managed connector registry does not currently include GitHub; an MCP path means a
-self-hosted `github-mcp-server` configured in `.mcp.json`. `gh` remains the zero-setup default.
+Note: managed connector registry has no GitHub now. MCP path = self-hosted `github-mcp-server` configured in `.mcp.json`. `gh` stays zero-setup default.
 
 ## 0. Preconditions (`gh` path)
 
@@ -26,10 +20,10 @@ gh --version                 # gh installed?
 gh auth status               # authed? do the listed scopes include 'project'?
 ```
 
-- Missing `project` scope → `gh auth refresh -s project` (opens a browser; tell the user).
-- No `gh` and no GitHub MCP → use the Phase 5 fallback (present plan in chat, offer to create later).
+- Missing `project` scope → `gh auth refresh -s project` (opens browser; tell user).
+- No `gh`, no GitHub MCP → Phase 5 fallback (show plan in chat, offer create later).
 
-Resolve owner + repo from the current remote:
+Resolve owner + repo from current remote:
 
 ```bash
 OWNER=$(gh repo view --json owner -q .owner.login)
@@ -43,8 +37,8 @@ REPO=$(gh repo view --json name -q .name)
 gh project list --owner "$OWNER" --format json -q '.projects[] | {number, title}'
 ```
 
-- Match found → reuse that `number`.
-- No match → create, re-read the number (robust across gh versions), then link to the repo:
+- Match → reuse that `number`.
+- No match → create, re-read number (robust across gh versions), link to repo:
 
 ```bash
 gh project create --owner "$OWNER" --title "$REPO"
@@ -53,8 +47,7 @@ NUMBER=$(gh project list --owner "$OWNER" --format json \
 gh project link "$NUMBER" --owner "$OWNER" --repo "$OWNER/$REPO"
 ```
 
-Optionally record a one-line roadmap as the Project description (skip if the flag is absent in the
-installed gh — the tracking issue below is the canonical place):
+Optional: one-line roadmap as Project description. Skip if flag absent in installed gh. Tracking issue below = canonical place.
 
 ```bash
 gh project edit "$NUMBER" --owner "$OWNER" --description "<one-line roadmap>" 2>/dev/null || true
@@ -62,8 +55,7 @@ gh project edit "$NUMBER" --owner "$OWNER" --description "<one-line roadmap>" 2>
 
 ## 2. Roadmap tracking issue
 
-One issue holding milestones/roadmap as a checklist; pin it. Use `--body-file` (a temp file) for
-multi-line bodies — safer than `--body` with shell quoting, especially on Windows.
+One issue holds milestones/roadmap as checklist. Pin it. Use `--body-file` (temp file) for multi-line bodies. Safer than `--body` with shell quoting, esp. Windows.
 
 ```bash
 ROADMAP_URL=$(gh issue create --repo "$OWNER/$REPO" \
@@ -87,18 +79,17 @@ gh project item-add "$NUMBER" --owner "$OWNER" --url "$URL"
 ```
 
 - Create issues **sequentially**, collect URLs, then `item-add` each.
-- Dependencies: write `Blocked by #NN` in the body — Projects v2 has no native blocker field via gh.
+- Dependencies: write `Blocked by #NN` in body. Projects v2 has no native blocker field via gh.
 - Pure draft items (no issue) →
   `gh project item-create "$NUMBER" --owner "$OWNER" --title "..." --body "..."`.
 
 ## 4. Report
 
-Print the Project URL and the created issue numbers/URLs, grouped by milestone. Include the roadmap
-issue link.
+Print Project URL + created issue numbers/URLs, grouped by milestone. Include roadmap issue link.
 
 ## Notes / gotchas
 
-- `--owner @me` = current user; for orgs pass the org login.
-- Prefer `--body-file`; inline multi-line `--body` quoting is fragile on Windows `cmd`.
-- `--format json -q '<expr>'` uses gh's built-in jq — no external `jq` needed.
-- Create the Project and issues only after the user confirmed the count.
+- `--owner @me` = current user; orgs → pass org login.
+- Prefer `--body-file`; inline multi-line `--body` quoting fragile on Windows `cmd`.
+- `--format json -q '<expr>'` uses gh built-in jq. No external `jq` needed.
+- Create Project + issues only after user confirmed count.

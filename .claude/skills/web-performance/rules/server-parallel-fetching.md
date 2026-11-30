@@ -6,10 +6,9 @@ tags: [server, rsc, parallel-fetching, composition]
 
 ## Fetch in sibling components, not in a parent that blocks children
 
-An async parent that awaits before rendering its children serializes their fetches. Move each
-fetch into its own async component so siblings fetch in parallel.
+Async parent awaiting before render children → children fetches serialized. Move each fetch into own async component → siblings fetch in parallel.
 
-**Incorrect — `Sidebar` waits for the page's fetch:**
+**Incorrect — `Sidebar` wait for page fetch:**
 
 ```tsx
 const Page = async () => {
@@ -28,7 +27,7 @@ const Sidebar = async () => {
 }
 ```
 
-**Correct — each component fetches its own data; siblings run in parallel:**
+**Correct — each component fetch own data; siblings run parallel:**
 
 ```tsx
 const Header = async () => {
@@ -49,5 +48,4 @@ const Page = () => (
 )
 ```
 
-The RSC-component version of `async-parallel`: co-locate each fetch with the component that uses
-it, keep the parent sync. Combine with `async-suspense-boundaries` to stream them independently.
+RSC-component version of `async-parallel`: co-locate each fetch with component using it, keep parent sync. Combine with `async-suspense-boundaries` → stream independently.

@@ -6,8 +6,7 @@ tags: [async, parallelization, waterfalls]
 
 ## Parallelize independent awaits
 
-If async operations don't depend on each other, run them concurrently with `Promise.all`
-instead of awaiting one by one — sequential awaits create a waterfall (N round trips).
+Async ops independent → run concurrently with `Promise.all`, not await one by one. Sequential awaits = waterfall (N round trips).
 
 **Incorrect — sequential, 3 round trips:**
 
@@ -23,5 +22,5 @@ const comments = await fetchComments()
 const [user, posts, comments] = await Promise.all([fetchUser(), fetchPosts(), fetchComments()])
 ```
 
-**In this repo:** applies in Next Server Components / route handlers and in NestJS services.
-Parallelize only truly independent calls — if one needs another's result, keep the await chain.
+**In this repo:** applies in Next Server Components / route handlers, NestJS services.
+Parallelize only truly independent calls. One needs other's result → keep await chain.

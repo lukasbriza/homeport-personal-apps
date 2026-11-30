@@ -6,17 +6,15 @@ tags: [server, rsc, serialization, props]
 
 ## Pass raw data once; derive in the client
 
-RSC→client serialization dedupes by **reference**, not value. Passing both the original and a
-derived copy (`.toSorted()`, `.filter()`, `.map()`, `[...arr]`, `{...obj}`) sends the data twice —
-those ops create a new reference. Derive in the client instead.
+RSC→client serialization dedupe by **reference**, not value. Passing original + derived copy (`.toSorted()`, `.filter()`, `.map()`, `[...arr]`, `{...obj}`) send data twice — ops create new reference. Derive in client instead.
 
-**Incorrect — sends the array twice:**
+**Incorrect — array sent twice:**
 
 ```tsx
 <ClientList usernames={usernames} usernamesOrdered={usernames.toSorted()} />
 ```
 
-**Correct — send once, sort on the client:**
+**Correct — send once, sort on client:**
 
 ```tsx
 <ClientList usernames={usernames} />
@@ -27,6 +25,4 @@ those ops create a new reference. Derive in the client instead.
 const sorted = useMemo(() => [...usernames].sort(), [usernames])
 ```
 
-Impact scales with data: `string[]`/`number[]` duplicate fully (higher cost); `object[]` only
-duplicates the array shell (nested objects still dedupe by reference). **Exception:** pass derived
-data when the transform is expensive or the client never needs the original.
+Impact scale with data: `string[]`/`number[]` duplicate fully (higher cost); `object[]` duplicate only array shell (nested objects still dedupe by reference). **Exception:** pass derived data when transform expensive or client never need original.

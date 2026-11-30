@@ -6,10 +6,9 @@ tags: [server, rsc, serialization, props]
 
 ## Serialize the minimum at the server/client boundary
 
-Every prop crossing into a client component is serialized into the HTML and RSC payload — page
-weight scales with it. Pass the specific fields the client needs, not whole objects.
+Every prop into client component serialized into HTML and RSC payload — page weight scale with it. Pass specific fields client need, not whole objects.
 
-**Incorrect — serializes all 50 fields:**
+**Incorrect — serialize all 50 fields:**
 
 ```tsx
 const Page = async () => {
@@ -37,4 +36,4 @@ const Page = async () => {
 const Profile = ({ name }: { name: string }) => <div>{name}</div>
 ```
 
-Pairs with `server-dedup-props`. Keep client-component props narrow and primitive where you can.
+Pairs with `server-dedup-props`. Keep client-component props narrow, primitive where possible.

@@ -6,7 +6,7 @@ tags: [bundle, conditional-loading, lazy-loading]
 
 ## Import heavy modules on activation, not upfront
 
-Pull in large data or modules only once a feature is actually enabled, with a dynamic `import()`.
+Load big data/modules only when feature enabled, via dynamic `import()`.
 
 ```tsx
 const AnimationPlayer = ({ enabled }: { enabled: boolean }) => {
@@ -22,6 +22,5 @@ const AnimationPlayer = ({ enabled }: { enabled: boolean }) => {
 }
 ```
 
-The `typeof window === 'undefined'` guard keeps the heavy module out of the SSR/server bundle.
-This is one of the few legit uses of `useEffect` — a real side effect (loading an external
-module) triggered by a flag, not state syncing.
+`typeof window === 'undefined'` guard keeps heavy module out of SSR/server bundle.
+One of few legit `useEffect` uses: real side effect (load external module) triggered by flag, not state sync.

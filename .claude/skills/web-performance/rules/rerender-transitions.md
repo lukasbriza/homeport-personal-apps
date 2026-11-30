@@ -6,8 +6,7 @@ tags: [rerender, transitions, startTransition]
 
 ## Wrap high-frequency, non-urgent state updates in startTransition
 
-For updates that fire often and don't need to be immediate (scroll position, filtering a big list),
-wrap them in `startTransition` so React can interrupt them and keep input responsive.
+Frequent updates that need not be immediate (scroll position, big list filter): wrap in `startTransition`. React can interrupt them, input stay responsive.
 
 **Incorrect — every scroll blocks rendering:**
 
@@ -31,4 +30,4 @@ useEffect(() => {
 }, [])
 ```
 
-For input-driven expensive renders, `useDeferredValue` is the sibling tool.
+Input-driven expensive renders: use sibling tool `useDeferredValue`.

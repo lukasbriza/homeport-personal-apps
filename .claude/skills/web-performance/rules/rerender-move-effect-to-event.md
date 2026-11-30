@@ -6,8 +6,7 @@ tags: [rerender, useEffect, events]
 
 ## Run action side effects in the handler
 
-If a side effect is caused by a specific user action (submit/click), run it in that handler. Don't
-model it as `state → useEffect`; the effect re-runs on unrelated dep changes and can fire twice.
+Side effect caused by specific user action (submit/click) → run in that handler. Don't model as `state → useEffect`; effect re-runs on unrelated dep changes, can fire twice.
 
 **Incorrect — action modeled as state + effect:**
 
@@ -31,7 +30,7 @@ const Form = () => {
 }
 ```
 
-**Correct — do it in the handler:**
+**Correct — do it in handler:**
 
 ```tsx
 const Form = () => {

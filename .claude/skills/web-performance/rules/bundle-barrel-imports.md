@@ -6,9 +6,7 @@ tags: [bundle, imports, tree-shaking, barrel-files]
 
 ## Don't import large libraries through their barrel file
 
-A barrel file re-exports many modules (`index.js` doing `export * from …`). Icon/component
-libraries can have thousands of re-exports; importing through the barrel loads them all —
-200–800 ms per cold start and much slower dev/builds, because tree-shaking can't help.
+Barrel file re-exports many modules (`index.js` doing `export * from …`). Icon/component libs can have thousands of re-exports; import through barrel loads all — 200–800 ms per cold start, much slower dev/builds. Tree-shaking can't help.
 
 **Incorrect — pulls the whole library:**
 
@@ -38,7 +36,4 @@ import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 ```
 
-**In this repo:** add heavy libs (MUI, icon packs) to `optimizePackageImports` in each Next app.
-Our own small packages (`@lukasbriza/theme|styles|components`) are fine imported via their
-`index` — few exports, no barrel cost. Watch the TS caveat: some libs (e.g. `lucide-react`)
-don't ship types for deep paths, so prefer `optimizePackageImports` over hand-written subpaths.
+**In this repo:** add heavy libs (MUI, icon packs) to `optimizePackageImports` in each Next app. Own small packages (`@lukasbriza/theme|styles|components`) fine via `index` — few exports, no barrel cost. TS caveat: some libs (e.g. `lucide-react`) ship no types for deep paths → prefer `optimizePackageImports` over hand-written subpaths.

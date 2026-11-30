@@ -6,8 +6,7 @@ tags: [server, cache, react-cache, deduplication]
 
 ## Wrap request-scoped queries in `cache()`
 
-`cache()` from React dedupes an async call within a single server request — multiple callers in
-the tree run the query once. Best for auth and DB reads.
+`cache()` from React dedupes async call within one server request. Many callers in tree, query run once. Best for auth + DB reads.
 
 ```ts
 import { cache } from 'react'
@@ -19,7 +18,7 @@ export const getCurrentUser = cache(async () => {
 })
 ```
 
-**Use primitive args** — `cache()` keys by `Object.is`, so a fresh inline object is always a miss:
+**Use primitive args.** `cache()` keys by `Object.is`. Fresh inline object = always miss:
 
 ```ts
 const getUser = cache(async (uid: string) => db.user.findUnique({ where: { id: uid } }))
@@ -28,7 +27,6 @@ getUser('1') // runs
 getUser('1') // cache hit
 ```
 
-(If you must pass an object, pass the same reference.)
+(Must pass object? Pass same reference.)
 
-**Next note:** `fetch()` is already request-deduped by Next, so you don't need `cache()` for it —
-use `cache()` for non-fetch work: Prisma/DB queries, auth checks, heavy computation, fs reads.
+**Next note:** Next already dedupes `fetch()` per request. No `cache()` needed there. Use `cache()` for non-fetch work: Prisma/DB queries, auth checks, heavy computation, fs reads.

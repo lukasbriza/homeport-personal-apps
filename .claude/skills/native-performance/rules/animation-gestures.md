@@ -6,9 +6,7 @@ tags: [animation, gestures, reanimated]
 
 ## GestureDetector + Reanimated, not PanResponder
 
-`react-native-gesture-handler`'s Gesture API runs on the UI thread and composes with Reanimated
-shared values, so drags/pinches stay smooth without bridge round-trips. `PanResponder` (and
-animating from its JS callbacks) runs on the JS thread and stutters under load.
+`react-native-gesture-handler` Gesture API run on UI thread, compose with Reanimated shared values. Drags/pinches stay smooth, no bridge round-trips. `PanResponder` (and animating from its JS callbacks) run on JS thread, stutter under load.
 
 **Avoid:**
 
@@ -31,4 +29,4 @@ const pan = Gesture.Pan().onChange((e) => {
 </GestureDetector>
 ```
 
-`GestureHandlerRootView` must wrap the app (root `_layout`) for gestures to register.
+`GestureHandlerRootView` must wrap app (root `_layout`) or gestures not register.

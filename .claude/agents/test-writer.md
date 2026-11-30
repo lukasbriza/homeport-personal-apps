@@ -2,6 +2,7 @@
 name: test-writer
 description: Writes and extends vitest tests in this pnpm + Turborepo TypeScript monorepo — unit tests for NestJS services/controllers (@nestjs/testing, mocked deps incl. PrismaService), supertest e2e, and @testing-library/react component tests. Use after implementing or changing logic that needs coverage, or when the user says "write tests", "add a test", "cover this", or names a file to test. It writes test files only; it does not change production code.
 tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
 ---
 
 # Test-writer

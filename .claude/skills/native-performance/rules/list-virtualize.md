@@ -6,9 +6,7 @@ tags: [lists, memory, scroll]
 
 ## Use a virtualized list, not a mapped ScrollView
 
-`.map()` inside a `ScrollView` mounts **every** row up front — memory and mount cost grow with the
-data and jank/OOM appear on real devices. `FlatList` (built in) or `FlashList` (`@shopify/flash-list`,
-faster for large/heterogeneous data) only render what's on screen.
+`.map()` inside `ScrollView` mounts **every** row up front. Memory + mount cost grow with data, so jank/OOM hit real devices. `FlatList` (built in) or `FlashList` (`@shopify/flash-list`, faster for large/heterogeneous data) render only on-screen rows.
 
 **Avoid:**
 
@@ -30,5 +28,4 @@ faster for large/heterogeneous data) only render what's on screen.
 />
 ```
 
-A mapped `ScrollView` is fine **only** for a small, fixed set (a handful of items that all fit).
-Anything unbounded or data-driven → virtualize.
+Mapped `ScrollView` OK **only** for small fixed set (handful of items, all fit). Anything unbounded or data-driven → virtualize.

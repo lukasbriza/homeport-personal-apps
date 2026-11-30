@@ -6,11 +6,9 @@ tags: [server, server-actions, security, authorization]
 
 ## Auth + authz inside every server action
 
-A `'use server'` action is a public endpoint — it can be invoked directly, so middleware/layout
-guards don't protect it. Verify authentication **and** authorization inside each action, and
-validate input first.
+`'use server'` action = public endpoint. Callable directly, so middleware/layout guards no protect it. Verify authentication **and** authorization inside each action. Validate input first.
 
-**Incorrect — anyone can call it:**
+**Incorrect — anyone can call:**
 
 ```ts
 'use server'
@@ -46,5 +44,4 @@ export const deleteUser = async (input: unknown) => {
 }
 ```
 
-Order matters: validate untrusted input first, then auth, then authz, then the mutation. Same
-discipline as a NestJS controller — never trust the caller.
+Order matter: validate untrusted input first, then auth, then authz, then mutation. Same discipline as NestJS controller — never trust caller.

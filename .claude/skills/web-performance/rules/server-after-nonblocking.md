@@ -6,10 +6,9 @@ tags: [server, side-effects, logging, analytics]
 
 ## Don't block the response on logging/analytics
 
-Move non-critical side effects (logging, analytics, notifications, cache invalidation) into
-Next's `after()` so the response is sent first and the work runs in the background.
+Move non-critical side effects (logging, analytics, notifications, cache invalidation) into Next's `after()`. Response sent first, work run in background.
 
-**Incorrect — logging delays the response:**
+**Incorrect — logging delays response:**
 
 ```ts
 export const POST = async (request: Request) => {
@@ -35,5 +34,4 @@ export const POST = async (request: Request) => {
 }
 ```
 
-`after()` runs even on error/redirect, and works in route handlers, server actions, and Server
-Components. Use for audit logs, analytics, notifications, cache invalidation, cleanup.
+`after()` runs even on error/redirect. Works in route handlers, server actions, Server Components. Use for audit logs, analytics, notifications, cache invalidation, cleanup.

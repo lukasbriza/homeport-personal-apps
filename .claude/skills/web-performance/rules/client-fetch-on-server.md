@@ -6,9 +6,7 @@ tags: [client, data-fetching, rsc]
 
 ## Prefer server fetching over client `useEffect` fetches
 
-Fetching in `useEffect` runs after render (waterfall), doesn't dedupe across instances, and
-ships fetch logic to the client. Fetch in a Server Component and pass data down; use the typed
-`$api` client (`@/lib/api`, from `@lukasbriza/api`) for calls that must happen on the client.
+Fetch in `useEffect` run after render (waterfall), no dedupe across instances, ship fetch logic to client. Fetch in Server Component, pass data down. Calls that must run on client: use typed `$api` client (`@/lib/api`, from `@lukasbriza/api`).
 
 **Avoid:**
 
@@ -31,5 +29,4 @@ const Page = async () => {
 }
 ```
 
-If you genuinely need client-side fetching with caching/dedup across components, add a data
-library (e.g. SWR or TanStack Query) deliberately — don't hand-roll `useEffect` fetching.
+Need client fetch with caching/dedup across components? Add data library (e.g. SWR or TanStack Query) on purpose. No hand-rolled `useEffect` fetching.

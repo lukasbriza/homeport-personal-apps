@@ -6,9 +6,9 @@ tags: [client, event-listeners, subscription]
 
 ## One window listener, not one per hook call
 
-A hook that does `window.addEventListener` in `useEffect` registers a new listener per instance.
-For global events (keydown, resize, scroll) used by many components, keep a module-level registry
-and install a single listener.
+Hook doing `window.addEventListener` in `useEffect` register new listener per instance.
+Global events (keydown, resize, scroll) used by many components: keep module-level registry,
+install single listener.
 
 ```ts
 const callbacks = new Set<(e: KeyboardEvent) => void>()
@@ -31,5 +31,5 @@ export const useKeydown = (onKey: (e: KeyboardEvent) => void) => {
 }
 ```
 
-Now N components share one `keydown` listener. Pass a **stable** `onKey` (memoized) so the effect
-doesn't churn. The single listener is an intentional module-level singleton, not per-request state.
+N components now share one `keydown` listener. Pass **stable** `onKey` (memoized) so effect
+no churn. Single listener = intentional module-level singleton, not per-request state.

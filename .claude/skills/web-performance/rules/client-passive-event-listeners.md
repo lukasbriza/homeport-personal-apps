@@ -6,9 +6,7 @@ tags: [client, event-listeners, scrolling, touch, wheel]
 
 ## Mark scroll-related listeners passive
 
-Add `{ passive: true }` to `touchstart`/`touchmove`/`wheel` listeners that don't call
-`preventDefault()`. Without it the browser must wait for the handler before scrolling, adding
-input delay.
+Add `{ passive: true }` to `touchstart`/`touchmove`/`wheel` listeners that don't call `preventDefault()`. Without it, browser wait for handler before scroll → input delay.
 
 **Incorrect:**
 
@@ -30,5 +28,4 @@ useEffect(() => {
 }, [])
 ```
 
-**Passive** for tracking/analytics/logging that never prevents default. **Not passive** when you
-implement custom swipe/zoom or otherwise need `preventDefault()`.
+**Passive**: tracking/analytics/logging, never prevent default. **Not passive**: custom swipe/zoom or other need for `preventDefault()`.

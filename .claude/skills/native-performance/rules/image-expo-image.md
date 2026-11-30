@@ -6,9 +6,7 @@ tags: [images, memory, caching]
 
 ## expo-image over RN Image
 
-RN's core `Image` has weak caching and decodes at full resolution — heavy on memory in lists and
-galleries. `expo-image` adds disk+memory caching, `priority`, `contentFit`, `transition`, and
-blurhash/placeholder, and downscales to the layout size.
+RN core `Image`: weak caching, decodes full resolution. Heavy memory in lists/galleries. `expo-image` adds disk+memory caching, `priority`, `contentFit`, `transition`, blurhash/placeholder. Downscales to layout size.
 
 **Avoid:**
 
@@ -31,5 +29,4 @@ import { Image } from 'expo-image'
 />
 ```
 
-In lists, size images to their rendered box and set a stable `cachePolicy` — decoding full-res
-images per row is a common source of scroll jank and OOM.
+In lists: size images to rendered box, set stable `cachePolicy`. Full-res decode per row = common cause of scroll jank and OOM.

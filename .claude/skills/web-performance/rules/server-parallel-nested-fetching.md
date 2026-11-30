@@ -6,8 +6,7 @@ tags: [server, parallel-fetching, promises]
 
 ## Chain dependent fetches inside each item's promise
 
-When each item needs a follow-up fetch, don't do two global `Promise.all` passes — one slow item
-in the first pass blocks the follow-ups for all the others. Chain per item instead.
+Each item need follow-up fetch → no two global `Promise.all` passes. One slow item in first pass block follow-ups for all others. Chain per item.
 
 **Incorrect — one slow chat blocks every author fetch:**
 
@@ -22,5 +21,4 @@ const authors = await Promise.all(chats.map((chat) => getUser(chat.author)))
 const authors = await Promise.all(chatIds.map((id) => getChat(id).then((chat) => getUser(chat.author))))
 ```
 
-A slow item only delays its own chain; the rest proceed. Same waterfall lesson as
-`async-dependencies`, applied per collection item.
+Slow item delay only own chain. Rest proceed. Same waterfall lesson as `async-dependencies`, applied per collection item.

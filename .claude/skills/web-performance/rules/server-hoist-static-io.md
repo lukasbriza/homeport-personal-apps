@@ -6,10 +6,9 @@ tags: [server, io, route-handlers, og-image]
 
 ## Load request-invariant assets once, not per request
 
-Fonts, logos, config, templates — anything the same across requests — should be read at module
-level. Module code runs once on import; a read inside the handler runs on every request.
+Fonts, logos, config, templates — anything same across requests — read at module level. Module code run once on import; read inside handler run every request.
 
-**Incorrect — reads the font on every request:**
+**Incorrect — font read every request:**
 
 ```tsx
 import { ImageResponse } from 'next/og'
@@ -22,7 +21,7 @@ export const GET = async (request: Request) => {
 }
 ```
 
-**Correct — start the read once at module load, await in the handler:**
+**Correct — start read once at module load, await in handler:**
 
 ```tsx
 import { ImageResponse } from 'next/og'
@@ -37,6 +36,4 @@ export const GET = async (request: Request) => {
 }
 ```
 
-Synchronous `readFileSync` at module top is fine too (blocks only during init). **Don't** hoist
-per-user/per-request data, files that change at runtime, huge files, or secrets that shouldn't
-linger in memory.
+Sync `readFileSync` at module top also fine (blocks only during init). **Don't** hoist per-user/per-request data, files changing at runtime, huge files, or secrets that shouldn't linger in memory.

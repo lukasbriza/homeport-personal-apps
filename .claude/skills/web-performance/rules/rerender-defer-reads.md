@@ -6,10 +6,9 @@ tags: [rerender, searchparams, hooks]
 
 ## Read on demand instead of subscribing
 
-Hooks like `useSearchParams` subscribe the component to every change. If you only read the value
-inside an event handler, read it on demand — no subscription, no re-render on unrelated changes.
+Hooks like `useSearchParams` subscribe component to every change. Value only read inside event handler → read on demand. No subscription, no re-render on unrelated changes.
 
-**Incorrect — re-renders on every searchParams change:**
+**Incorrect — re-render on every searchParams change:**
 
 ```tsx
 const ShareButton = ({ chatId }: { chatId: string }) => {
@@ -27,7 +26,7 @@ const ShareButton = ({ chatId }: { chatId: string }) => {
 }
 ```
 
-**Correct — read at the point of use:**
+**Correct — read at point of use:**
 
 ```tsx
 const ShareButton = ({ chatId }: { chatId: string }) => {
@@ -44,5 +43,4 @@ const ShareButton = ({ chatId }: { chatId: string }) => {
 }
 ```
 
-Applies to any subscribing hook (search params, context selectors, store hooks) whose value is
-only needed inside handlers.
+Applies to any subscribing hook (search params, context selectors, store hooks) whose value only needed inside handlers.
