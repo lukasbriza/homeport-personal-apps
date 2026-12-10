@@ -1,0 +1,10 @@
+# Keep the graphify knowledge graph current: code only (AST), no LLM and no API key.
+# Only says so if graphify isn't installed; backgrounded so commits stay fast. The output of the last run is in
+# graphify-out/hook.log. `--force` lets the graph shrink after code is deleted.
+# For guaranteed live sync instead, run `graphify watch .` in a terminal.
+command -v graphify >/dev/null 2>&1 || {
+  echo 'graphify not found, knowledge graph not updated (install: uv tool install graphifyy)'
+  exit 0
+}
+mkdir -p graphify-out
+PYTHONIOENCODING=utf-8 graphify update . --force </dev/null >graphify-out/hook.log 2>&1 &

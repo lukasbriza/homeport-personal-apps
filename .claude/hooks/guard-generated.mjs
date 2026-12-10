@@ -32,6 +32,7 @@ const blocked = [
   { re: /(^|\/)build\//, why: 'build/ (build output)' },
   { re: /(^|\/)\.turbo\//, why: '.turbo/ (turbo cache)' },
   { re: /(^|\/)coverage\//, why: 'coverage/ (test output)' },
+  { re: /(^|\/)graphify-out\//, why: 'graphify-out/ (generated knowledge graph — rebuild with `graphify update .`)' },
   { re: /\.tsbuildinfo$/, why: 'TypeScript build info' },
   { re: /\.generated\./, why: 'generated file' },
 ]

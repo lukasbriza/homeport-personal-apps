@@ -113,20 +113,26 @@ its "Upstream image" or "Local Dockerfile" type, none is a turbo app). Edit sync
 monorepo-template, never here — a local edit or delete breaks the next `sync-template`
 (`git apply --3way` is atomic, one failed file drops the whole delta).
 
-- **Knowledge graph (graphify)**: the `graphifyy` CLI (installed per-machine —
-  `pip install graphifyy`) builds a queryable graph of this repo into `graphify-out/`
-  (gitignored, regenerable — never commit it). Build via the **terminal CLI**
-  (`graphify .`), never through an agent — with no external key it falls back to using
-  the _host agent itself_ as its LLM, which burns Claude session quota summarizing
-  every file.
+- **Knowledge graph (graphify)**: the `graphifyy` CLI (installed per-machine — `uv tool install
+graphifyy` or `pip install graphifyy`) builds a queryable graph of this repo into
+  `graphify-out/` (gitignored, regenerable — never commit it). Build via the **terminal CLI**
+  (`graphify update .`) or the `.husky/post-commit` hook (the same command, backgrounded, output
+  in `graphify-out/hook.log`) — both run without an agent. Never run semantic extraction through
+  an agent (`/graphify`) — with no external key graphify uses the _host agent itself_ as its
+  LLM, which burns Claude session quota summarizing every file.
+  - **Ask the graph first.** For a question about architecture, relationships or the impact of a change
+    (who calls this, what depends on it, how two parts connect), start with `graphify query "…"`,
+    `graphify explain Node`, `graphify affected Node` or `graphify path A B`; use Grep and Read for exact
+    text and for the files the graph points to. The graph exists even though Read and Glob don't show
+    `graphify-out/` (denied in `.claude/settings.json`). It covers code only and is as fresh as its last
+    build, so read uncommitted changes from the files.
   - **Code-only by default.** This repo's `.graphifyignore` excludes docs/images (so
     the build is AST-only — no LLM, no API key, no token cost) _and_ every app's
     `local_data/` — real bind-mounted dev state (SQLite/Postgres files, blobs), not
     source. `.graphifyignore` **replaces** `.gitignore` for graphify rather than
     merging with it — keep both in sync if you add a new ignored path.
-  - **Query instead of reading the graph**: `graphify query "…"`, `graphify path A B`,
-    `graphify explain <node>`. Never read `graph.json`/`graph.html` directly into
-    context (~1 MB each).
+  - **Never read `graphify-out/graph.json` or `graph.html` into context** (≈1 MB each). Query the
+    graph instead.
 
 ## Conventions
 

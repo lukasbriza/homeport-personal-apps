@@ -6,7 +6,7 @@
 
 # --- CODE-ONLY: skip docs / papers / images ---
 # These are the only files that need the *paid* LLM semantic pass. Excluding them keeps
-# `graphify .` AST-only: no LLM, no API key, no token cost. Add a GEMINI_API_KEY and drop
+# `graphify update .` AST-only: no LLM, no API key, no token cost. Add a GEMINI_API_KEY and drop
 # the lines below if you ever want docs graphed cheaply (never via the Claude quota).
 *.md
 *.mdx
@@ -33,12 +33,17 @@ dist/
 build/
 .next/
 out/
+storybook-static/
 .vercel
 *.tsbuildinfo
 tsconfig.build.tsbuildinfo
 tsconfig.tsbuildinfo
 temp/
 graphify-out/
+
+# graphify fails on a turbo.json with "extends": ["//"] on Windows
+apps/*/turbo.json
+templates/*/turbo.json
 
 # --- secrets / env (must stay excluded here, since this overrides .gitignore) ---
 .env
