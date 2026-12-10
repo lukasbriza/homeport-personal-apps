@@ -1,0 +1,10 @@
+{
+  "addDependencies": { "@lukasbriza/theme": "workspace:*" },
+  "replace": [
+    {
+      "file": "CLAUDE.md",
+      "section": "## Theme integration",
+      "to": "## Theme integration\n\n- This copy was scaffolded with the `emotion` theme: `config/preview.tsx` wraps every story in the `ThemeProvider`\n  of `@lukasbriza/theme` and offers its backgrounds, and `tsconfig.json` references the theme package.\n- A story library built on the other variant (`css-modules`) does not render here: scaffold Storybook again with\n  that theme.\n"
+    }
+  ]
+}

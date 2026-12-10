@@ -1,0 +1,48 @@
+{
+  "remove": [
+    "app/entry.server.tsx",
+    "app/entry.client.tsx",
+    "app/lib/emotion",
+    "app/styles/global.tsx",
+    "app/components/breeds/breeds.styles.ts"
+  ],
+  "removeDependencies": [
+    "@emotion/cache",
+    "@emotion/is-prop-valid",
+    "@emotion/react",
+    "@emotion/server",
+    "@emotion/styled"
+  ],
+  "replace": [
+    {
+      "file": "CLAUDE.md",
+      "from": "- Styling: **Emotion `styled`** (CSS-in-JS) with SSR critical-CSS extraction — same model as\n  the Next app. Optional monorepo theme (`@lukasbriza/theme` / `@lukasbriza/styles`).",
+      "to": "- Styling: **CSS Modules** + CSS custom properties. Optional monorepo theme (`@lukasbriza/theme-css` /\n  `@lukasbriza/styles-css`). The default streaming SSR entries of React Router are used."
+    },
+    {
+      "file": "CLAUDE.md",
+      "from": "| `app/entry.server.tsx` | ejected server render + Emotion critical-CSS extraction (`renderToString`) |\n| `app/entry.client.tsx` | ejected client hydration wrapped in the Emotion `CacheProvider` |\n",
+      "to": ""
+    },
+    {
+      "file": "CLAUDE.md",
+      "from": "`<name>.tsx` + `<name>.styles.ts` + `index.ts`",
+      "to": "`<name>.tsx` + `<name>.module.css` + `index.ts`"
+    },
+    {
+      "file": "CLAUDE.md",
+      "from": "(`global.tsx` — reset/tokens)",
+      "to": "(`global.css` — reset/element defaults)"
+    },
+    {
+      "file": "CLAUDE.md",
+      "from": "`query/` (Query client), `emotion/cache.ts` |",
+      "to": "`query/` (Query client) |"
+    },
+    {
+      "file": "CLAUDE.md",
+      "section": "## Styling",
+      "to": "## Styling\n\n- **One component per folder.** `app/components/<name>/` holds `<name>.tsx` (arrow-const, named\n  export), `<name>.module.css` (the component's styles, imported as `styles`) and `index.ts`\n  (`export * from './<name>'`). Import via the folder: `@/components/<name>`.\n- Variants are `data-*` attributes (`data-tone='primary'`), not generated class names.\n- **Global** styles (reset, element defaults) live in `app/styles/global.css`, imported once in `root.tsx`. Only\n  genuinely app-wide rules go here — everything else stays local.\n- To use the monorepo theme, scaffold the `css-modules` variant of `theme`, `styles` and `components`, add them to\n  `dependencies` and import `@lukasbriza/theme-css/theme.css` and `base.css` first in `global.css`. Read colours,\n  spacing and type through `var(--…)`, never hard-code them.\n- No CSS-in-JS, so there are no ejected entry files: React Router streams the response with its default entries.\n  ESLint forbids `@mui/*` and `@emotion/*` here.\n"
+    }
+  ]
+}

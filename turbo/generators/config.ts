@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { PlopTypes } from '@turbo/gen'
@@ -104,73 +104,83 @@ export class PrismaModule {}
 
 const PRISMA_ENV_EXAMPLE = 'DATABASE_URL="postgresql://user:password@localhost:5432/db?schema=public"\n'
 
-// --- Storybook theme variant (optional, app-storybook) -------------------------
+// --- Styling variants ----------------------------------------------------------
+// `emotion` is MUI + Emotion (client components, the default). `css-modules` is CSS Modules + CSS custom properties,
+// with Base UI for the headless components, so pages stay server components.
+//
+// The variant picks the package templates (`package-theme` or `package-theme-css`, and the same for styles and
+// components) and, for an app, an overlay: files in `templates/variants/<template>/<variant>/` laid over a copy of the
+// template. Tokens and api are shared by both variants.
 
-const STORYBOOK_THEME_PREVIEW = `import { ThemeProvider, useTheme, webTheme, type WebTheme } from '@lukasbriza/theme'
-import { INITIAL_VIEWPORTS, MINIMAL_VIEWPORTS } from '@storybook/addon-viewport'
-import type { Decorator, Preview, ReactRenderer } from '@storybook/react'
-import type { PartialStoryFn, StoryContext } from '@storybook/types'
-import { useEffect, type FunctionComponent } from 'react'
+type Variant = 'css-modules' | 'emotion'
 
-declare global {
-  interface Window {
-    theme: WebTheme
+const VARIANTS: ReadonlySet<unknown> = new Set<Variant>(['emotion', 'css-modules'])
+
+// Roles of packages that come in both variants. The others (tokens, api) are shared.
+const VARIANT_ROLES = new Set(['components', 'styles', 'theme'])
+
+const CSS_SUFFIX = '-css'
+
+const isVariant = (value: unknown): value is Variant => VARIANTS.has(value)
+
+const templateFor = (role: string, variant: Variant): string =>
+  `package-${role}${VARIANT_ROLES.has(role) && variant === 'css-modules' ? CSS_SUFFIX : ''}`
+
+// An overlay is described by `variant.json`: what to delete from the copy, which dependencies to drop or add, and text to
+// patch in files the overlay would otherwise have to duplicate (docs). A patch that no longer matches fails loudly, so a
+// template that drifted from its overlay is noticed at scaffold time.
+type OverlayPatch = {
+  file: string
+  to: string
+  // The exact text to replace. Or `section`: a `## ` heading whose whole section is replaced.
+  from?: string
+  section?: string
+}
+
+type OverlayManifest = {
+  addDependencies?: Record<string, string>
+  remove?: string[]
+  removeDependencies?: string[]
+  replace?: OverlayPatch[]
+}
+
+const eolOf = (text: string): string => (text.includes('\r\n') ? '\r\n' : '\n')
+
+const withEol = (text: string, eol: string): string => text.replaceAll(/\r?\n/g, eol)
+
+const patchText = (text: string, patch: OverlayPatch, where: string): string => {
+  const eol = eolOf(text)
+  const to = withEol(patch.to, eol)
+
+  if (patch.from !== undefined) {
+    const from = withEol(patch.from, eol)
+    if (!text.includes(from)) throw new Error(`${where}: the text to replace in ${patch.file} was not found.`)
+    return text.replace(from, () => to)
   }
+
+  const lines = text.split(eol)
+  const start = patch.section === undefined ? -1 : lines.indexOf(patch.section)
+  if (start === -1) throw new Error(`${where}: the section "${patch.section}" was not found in ${patch.file}.`)
+  const next = lines.findIndex((line, index) => index > start && line.startsWith('## '))
+  return [...lines.slice(0, start), ...to.split(eol), ...(next === -1 ? [] : lines.slice(next))].join(eol)
 }
 
-const RootStory: FunctionComponent<{ context: StoryContext; story: PartialStoryFn<ReactRenderer> }> = ({
-  context,
-  story: Story,
-}) => {
-  const theme = useTheme()
+const sortedByKey = (record: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b)))
 
-  useEffect(() => {
-    window.parent.window.theme = theme
-  }, [theme])
+const escapeRegExp = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
-  return <Story {...context} />
-}
+const chosenPackages = (answers: Record<string, unknown>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(answers).flatMap(([key, value]) =>
+      key.startsWith('dep_') && typeof value === 'string' && value !== '' ? [[key.slice('dep_'.length), value]] : [],
+    ),
+  )
 
-const RootDecorator: Decorator = (story, context) => (
-  <ThemeProvider>
-    <RootStory context={context} story={story} />
-  </ThemeProvider>
-)
+// The base template is the `emotion` variant: only `css-modules` lays an overlay over it.
+const overlayOf = (styling: unknown): Variant | undefined => (styling === 'css-modules' ? 'css-modules' : undefined)
 
-const preview: Preview = {
-  decorators: [RootDecorator],
-  parameters: {
-    backgrounds: {
-      default: 'light',
-      values: [
-        { name: 'light', value: webTheme.palette.surface.inverse },
-        { name: 'dark', value: webTheme.palette.surface.background },
-      ],
-    },
-    viewport: {
-      viewports: {
-        ...INITIAL_VIEWPORTS,
-        ...MINIMAL_VIEWPORTS,
-      },
-    },
-    actions: { argTypesRegex: '^on[A-Z].*' },
-    controls: {
-      matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/,
-      },
-    },
-    options: {
-      storySort: {
-        method: 'alphabetical',
-        order: ['*', ['Docs', 'Overview', '*']],
-      },
-    },
-  },
-}
-
-export default preview
-`
+type PackageSpec = { dependencies: string[]; description: string; role: string; styling?: boolean }
 
 const storybookThemeTsconfig = (themeDir: string): string => `{
   "extends": "@lukasbriza/ts-config/app",
@@ -193,6 +203,9 @@ const storybookThemeTsconfig = (themeDir: string): string => `{
  * same name, and consumers would resolve to the template instead of the copy. Package
  * generators therefore also rewrite the workspace dependencies of the copy to whatever
  * those packages are actually called here.
+ *
+ * Styling variants (see "Styling variants" above): a package chain and an app is either `emotion` or `css-modules`, and a
+ * generator never links packages of different variants.
  */
 export default function generator(plop: PlopTypes.NodePlopAPI): void {
   // `turbo gen` returns the generators directory (`turbo/generators`) here.
@@ -200,7 +213,54 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
   const repoRoot = path.resolve(generatorsDir, '..', '..')
   const templatesDir = path.join(repoRoot, 'templates')
 
-  const copyTemplate = (template: string, destinationRelative: string): string => {
+  // Lay `templates/variants/<template>/<variant>` over the copy of the template.
+  const applyOverlay = (template: string, variant: Variant, destination: string): void => {
+    const where = `templates/variants/${template}/${variant}`
+    const overlayDir = path.join(templatesDir, 'variants', template, variant)
+    const manifest = readJson(path.join(overlayDir, 'variant.json')) as OverlayManifest | null
+    if (!manifest) throw new Error(`${where}/variant.json is missing or is not valid JSON.`)
+
+    for (const relative of manifest.remove ?? []) {
+      const target = path.join(destination, relative)
+      if (!existsSync(target)) throw new Error(`${where}: ${relative} is not in the template any more.`)
+      rmSync(target, { recursive: true })
+    }
+
+    cpSync(overlayDir, destination, {
+      recursive: true,
+      filter: (entry) => path.basename(entry) !== 'variant.json' && isCopyable(entry),
+    })
+
+    if (manifest.removeDependencies || manifest.addDependencies) {
+      const packageJsonPath = path.join(destination, 'package.json')
+      const text = readFileSync(packageJsonPath, 'utf8')
+      const pkg = JSON.parse(text) as {
+        dependencies?: Record<string, string>
+        devDependencies?: Record<string, string>
+      }
+      const removed = new Set(manifest.removeDependencies)
+      for (const name of removed) {
+        if (!(name in (pkg.dependencies ?? {})) && !(name in (pkg.devDependencies ?? {}))) {
+          throw new Error(`${where}: ${name} is not a dependency of the template any more.`)
+        }
+      }
+      const keep = (record: Record<string, string> | undefined): Record<string, string> =>
+        Object.fromEntries(Object.entries(record ?? {}).filter(([name]) => !removed.has(name)))
+
+      pkg.dependencies = sortedByKey({ ...keep(pkg.dependencies), ...manifest.addDependencies })
+      if (pkg.devDependencies) pkg.devDependencies = keep(pkg.devDependencies)
+      writeFileSync(packageJsonPath, withEol(`${JSON.stringify(pkg, null, 2)}\n`, eolOf(text)))
+    }
+
+    for (const patch of manifest.replace ?? []) {
+      const file = path.join(destination, patch.file)
+      if (!existsSync(file)) throw new Error(`${where}: ${patch.file} is not in the template any more.`)
+      writeFileSync(file, patchText(readFileSync(file, 'utf8'), patch, where))
+    }
+  }
+
+  // `variant` is the overlay to lay over the copy; the base template is the `emotion` variant, so it takes none.
+  const copyTemplate = (template: string, destinationRelative: string, variant?: Variant): string => {
     const source = path.join(templatesDir, template)
     const destination = path.join(repoRoot, destinationRelative)
 
@@ -209,12 +269,20 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
     }
 
     cpSync(source, destination, { recursive: true, filter: isCopyable })
+    if (variant) applyOverlay(template, variant, destination)
     return destination
   }
 
   const renamePackage = (destination: string, from: string, to: string): void => {
     const packageJsonPath = path.join(destination, 'package.json')
     writeFileSync(packageJsonPath, readFileSync(packageJsonPath, 'utf8').replace(from, to))
+  }
+
+  // The name a template has as a workspace: `@lukasbriza/theme-css`, not the folder.
+  const templateName = (template: string): string => {
+    const manifest = readJson(path.join(templatesDir, template, 'package.json')) as { name?: string } | null
+    if (!manifest?.name) throw new Error(`templates/${template}/package.json has no name.`)
+    return manifest.name
   }
 
   // --- workspace identity -------------------------------------------------------
@@ -255,13 +323,41 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
     return KEBAB_CASE.test(bare) ? bare : ''
   }
 
-  // Candidates in packages/ for a role, newest convention first: the marker this generator
-  // writes, then a name that still ends in the canonical word.
-  const candidatesForRole = (role: string): Workspace[] => {
+  // The variant of a scaffolded package is in its marker (`package-theme-css`). A package without a marker predates the
+  // variants, and every package then was `emotion`.
+  const variantOf = (workspace: Workspace): Variant =>
+    workspace.role?.endsWith(CSS_SUFFIX) ? 'css-modules' : 'emotion'
+
+  const variantOfPackage = (name: string): Variant => {
+    const workspace = listWorkspaces('packages').find((w) => w.name === name)
+    return workspace ? variantOf(workspace) : 'emotion'
+  }
+
+  // Candidates in packages/ for a role (of one variant, when it is given), newest convention first: the marker this
+  // generator writes, then a name that still ends in the canonical word.
+  const candidatesForRole = (role: string, variant?: Variant): Workspace[] => {
+    const inVariant = (workspace: Workspace): boolean => variant === undefined || variantOf(workspace) === variant
     const packages = listWorkspaces('packages')
-    const marked = packages.filter((w) => w.role === `package-${role}`)
+    const marked = packages.filter(
+      (w) => (w.role === `package-${role}` || w.role === `package-${role}${CSS_SUFFIX}`) && inVariant(w),
+    )
     if (marked.length > 0) return marked
-    return packages.filter((w) => w.name === `${SCOPE}/${role}` || w.name.endsWith(`-${role}`))
+    return packages.filter((w) => inVariant(w) && (w.name === `${SCOPE}/${role}` || w.name.endsWith(`-${role}`)))
+  }
+
+  // Do the chosen packages of the variant roles (`{ theme: '@lukasbriza/x-theme' }`) belong to one variant?
+  const chainOf = (chosen: Record<string, string>): { conflict?: string; variant?: Variant } => {
+    const entries = Object.entries(chosen)
+      .filter(([role]) => VARIANT_ROLES.has(role))
+      .map(([role, name]) => ({ name, role, variant: variantOfPackage(name) }))
+    const first = entries.at(0)
+    const clash = entries.find((entry) => entry.variant !== first?.variant)
+    if (first && clash) {
+      return {
+        conflict: `${first.role} "${first.name}" is ${first.variant} but ${clash.role} "${clash.name}" is ${clash.variant}. Packages of one chain must use the same styling.`,
+      }
+    }
+    return first ? { variant: first.variant } : {}
   }
 
   const packageNamePrompt = (role: string): PlopTypes.PromptQuestion => ({
@@ -282,34 +378,56 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
   })
 
   // One prompt per workspace dependency, so the copy points at the real package.
-  // Always shown when a candidate exists, never conditionally: `turbo gen --args` maps answers
-  // positionally, and a prompt that sometimes disappears would shift every later argument.
-  // Hidden only when there is nothing to pick, where the action fails with a clear message.
-  const dependencyPrompt = (role: string): PlopTypes.PromptQuestion => ({
-    type: 'list',
-    name: `dep_${role}`,
-    message: `Which package provides "${role}"?`,
-    choices: () => candidatesForRole(role).map((w) => ({ name: `${w.name}  (packages/${w.dir})`, value: w.name })),
-    default: () => candidatesForRole(role)[0]?.name,
-    when: () => candidatesForRole(role).length > 0,
-  })
-
-  const resolveDependency = (role: string, answers: Record<string, unknown>): string => {
-    const chosen = answers[`dep_${role}`]
-    if (typeof chosen === 'string') return chosen
+  // `turbo gen --args` maps answers positionally, so the prompt is never conditional (a `when` cannot be bypassed) and
+  // its choices are a plain list (a function does not work with --args). The list holds every variant. With nothing to
+  // pick there is a single empty choice, and the action fails with a clear message. A pick that clashes with an earlier
+  // one is refused by `validate` (with --args) and by the action (an interactive list does not validate), so a chain never
+  // links two variants.
+  const dependencyPrompt = (role: string): PlopTypes.PromptQuestion => {
     const candidates = candidatesForRole(role)
+    return {
+      type: 'list',
+      name: `dep_${role}`,
+      message: `Which package provides "${role}"?`,
+      choices:
+        candidates.length > 0
+          ? candidates.map((w) => ({ name: `${w.name}  (packages/${w.dir}, ${variantOf(w)})`, value: w.name }))
+          : [{ name: `none found — scaffold the "${role}" package first`, value: '' }],
+      default: (answers: Record<string, unknown>) => {
+        const { variant } = chainOf(chosenPackages(answers))
+        return (candidatesForRole(role, variant).at(0) ?? candidates.at(0))?.name
+      },
+      validate: (value: unknown, answers?: Record<string, unknown>) => {
+        if (typeof value !== 'string' || value === '') return true
+        const { conflict } = chainOf({ ...chosenPackages(answers ?? {}), [role]: value })
+        return conflict ?? true
+      },
+    }
+  }
+
+  const resolveDependency = (role: string, answers: Record<string, unknown>, variant?: Variant): string => {
+    const chosen = answers[`dep_${role}`]
+    if (typeof chosen === 'string' && chosen !== '') return chosen
+    const candidates = candidatesForRole(role, variant)
     if (candidates.length === 1) return candidates[0].name
+    const kind = variant ? ` (${variant})` : ''
     throw new Error(
       candidates.length === 0
-        ? `No "${role}" package found in packages/. Scaffold it first: pnpm turbo gen package-${role}`
+        ? `No "${role}" package${kind} found in packages/. Scaffold it first: pnpm turbo gen package-${role}`
         : `Several "${role}" packages found: ${candidates.map((c) => c.name).join(', ')}. Pass one explicitly.`,
     )
   }
 
-  // Rewrite every reference to a renamed workspace, across manifests, tsconfigs and sources.
+  // Rewrite every reference to a renamed workspace, across manifests, tsconfigs and sources. In one pass, longest name
+  // first, and never into the css variant of the same package: `@lukasbriza/theme` must not touch
+  // `@lukasbriza/theme-css`. A longer name that merely starts with it (`@lukasbriza/api-billing`) is still followed.
   const rewriteNames = (destination: string, mapping: Record<string, string>): void => {
     const entries = Object.entries(mapping).filter(([from, to]) => from !== to)
     if (entries.length === 0) return
+
+    const target = new Map(entries)
+    const names = entries.map(([from]) => from).toSorted((a, b) => b.length - a.length)
+    const pattern = new RegExp(`(?:${names.map((name) => escapeRegExp(name)).join('|')})(?!${CSS_SUFFIX})`, 'g')
 
     const walk = (dir: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -321,8 +439,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
         }
         if (!TEXT_FILE.test(entry.name)) continue
         const before = readFileSync(full, 'utf8')
-        let after = before
-        for (const [from, to] of entries) after = after.split(from).join(to)
+        const after = before.replace(pattern, (match) => target.get(match) ?? match)
         if (after !== before) writeFileSync(full, after)
       }
     }
@@ -342,24 +459,29 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 
   /**
    * Copy a package template, rename it, and repoint every workspace dependency at the
-   * package that actually provides it in this repo.
+   * package that actually provides it in this repo. A package that has a variant takes it from the packages it depends
+   * on, or from `styling` when it is the head of the chain (the theme).
    */
-  const scaffoldPackage = (
-    template: string,
-    role: string,
-    name: string,
-    dependencyRoles: string[],
-    answers: Record<string, unknown>,
-  ): string => {
-    const mapping: Record<string, string> = { [`${SCOPE}/${role}`]: `${SCOPE}/${name}` }
-    for (const dependency of dependencyRoles) {
-      mapping[`${SCOPE}/${dependency}`] = resolveDependency(dependency, answers)
+  const scaffoldPackage = (spec: PackageSpec, name: string, answers: Record<string, unknown>): string => {
+    const chosen = Object.fromEntries(spec.dependencies.map((role) => [role, resolveDependency(role, answers)]))
+    const chain = chainOf(chosen)
+    if (chain.conflict) throw new Error(chain.conflict)
+
+    const styling = isVariant(answers.styling) ? answers.styling : 'emotion'
+    const variant = chain.variant ?? styling
+    const template = templateFor(spec.role, variant)
+
+    const mapping: Record<string, string> = { [templateName(template)]: `${SCOPE}/${name}` }
+    for (const [role, packageName] of Object.entries(chosen)) {
+      mapping[templateName(templateFor(role, variant))] = packageName
     }
 
     const destination = copyTemplate(template, path.join('packages', name))
     rewriteNames(destination, mapping)
     markOrigin(destination, template)
-    return destination
+    return `Created packages/${name} as ${SCOPE}/${name} from templates/${template}${
+      Object.values(chosen).length > 0 ? `, wired to ${Object.values(chosen).join(', ')}` : ''
+    }`
   }
 
   const addPrisma = (destination: string): void => {
@@ -391,19 +513,6 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
       )
       .replace('imports: [],', 'imports: [PrismaModule],')
     writeFileSync(appModulePath, appModule)
-  }
-
-  // The theme package may have been renamed, so take its real name and folder.
-  const addStorybookTheme = (destination: string, themeName: string, themeDir: string): void => {
-    writeFileSync(
-      path.join(destination, 'config', 'preview.tsx'),
-      STORYBOOK_THEME_PREVIEW.split(`${SCOPE}/theme`).join(themeName),
-    )
-    writeFileSync(path.join(destination, 'tsconfig.json'), storybookThemeTsconfig(themeDir))
-    const packageJsonPath = path.join(destination, 'package.json')
-    const pkg = JSON.parse(readFileSync(packageJsonPath, 'utf8')) as { dependencies?: Record<string, string> }
-    pkg.dependencies = { [themeName]: 'workspace:*', ...pkg.dependencies }
-    writeFileSync(packageJsonPath, `${JSON.stringify(pkg, null, 2)}\n`)
   }
 
   // Install + format the new workspace (mirrors the old CLI's post-create flow).
@@ -439,15 +548,28 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
     default: true,
   }
 
+  // Always the LAST prompt of a generator, so the `--args` of a generator that gained it keep their positions.
+  const stylingPrompt: PlopTypes.PromptQuestion = {
+    type: 'list',
+    name: 'styling',
+    message: 'Styling?',
+    choices: [
+      { name: 'emotion — MUI + Emotion (client components)', value: 'emotion' },
+      { name: 'css-modules — CSS Modules + CSS variables + Base UI (server components)', value: 'css-modules' },
+    ],
+    default: 'emotion',
+  }
+
   plop.setGenerator('app-next', {
-    description: 'Scaffold a Next.js app from templates/app-next into apps/<name>',
-    prompts: [kebabPrompt, installPrompt],
+    description: 'Scaffold a Next.js app from templates/app-next into apps/<name> (styling: emotion or css-modules)',
+    prompts: [kebabPrompt, installPrompt, stylingPrompt],
     actions: [
       (answers) => {
-        const { name } = answers as { name: string }
-        const destination = copyTemplate('app-next', path.join('apps', name))
+        const { name, styling } = answers as { name: string; styling?: unknown }
+        const variant = overlayOf(styling)
+        const destination = copyTemplate('app-next', path.join('apps', name), variant)
         renamePackage(destination, '@lukasbriza/next-template', `@lukasbriza/${name}`)
-        return `Created apps/${name} from templates/app-next`
+        return `Created apps/${name} from templates/app-next${variant ? ` (${variant})` : ''}`
       },
       (answers) => {
         const { name, install } = answers as { name: string; install: boolean }
@@ -458,14 +580,16 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
   })
 
   plop.setGenerator('app-react', {
-    description: 'Scaffold a React Router (framework, SSR) app from templates/app-react into apps/<name>',
-    prompts: [kebabPrompt, installPrompt],
+    description:
+      'Scaffold a React Router (framework, SSR) app from templates/app-react into apps/<name> (styling: emotion or css-modules)',
+    prompts: [kebabPrompt, installPrompt, stylingPrompt],
     actions: [
       (answers) => {
-        const { name } = answers as { name: string }
-        const destination = copyTemplate('app-react', path.join('apps', name))
+        const { name, styling } = answers as { name: string; styling?: unknown }
+        const variant = overlayOf(styling)
+        const destination = copyTemplate('app-react', path.join('apps', name), variant)
         renamePackage(destination, '@lukasbriza/react-template', `@lukasbriza/${name}`)
-        return `Created apps/${name} from templates/app-react`
+        return `Created apps/${name} from templates/app-react${variant ? ` (${variant})` : ''}`
       },
       (answers) => {
         const { name, install } = answers as { name: string; install: boolean }
@@ -525,32 +649,47 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
     ],
   })
 
+  // A theme package to wire in, or `none`. Its variant picks the Storybook overlay, so a story library never meets the
+  // other variant's theme. A list of plain choices, so that `--args none true` works.
+  const NO_THEME = 'none'
+
   plop.setGenerator('app-storybook', {
     description: 'Scaffold the Storybook host from templates/app-storybook into apps/storybook (optional theme)',
     prompts: [
       {
-        type: 'confirm',
-        name: 'withTheme',
-        message: 'Wire the theme package into Storybook (ThemeProvider preview + backgrounds)?',
-        default: false,
-      },
-      {
-        ...dependencyPrompt('theme'),
-        when: (answers) =>
-          Boolean((answers as { withTheme?: boolean }).withTheme) && candidatesForRole('theme').length > 0,
+        type: 'list',
+        name: 'theme',
+        message: 'Which theme package should Storybook wrap the stories in?',
+        choices: [
+          { name: 'none — stories render without a theme', value: NO_THEME },
+          ...candidatesForRole('theme').map((w) => ({
+            name: `${w.name}  (packages/${w.dir}, ${variantOf(w)})`,
+            value: w.name,
+          })),
+        ],
+        default: NO_THEME,
       },
       installPrompt,
     ],
     actions: [
       (answers) => {
-        const { withTheme } = answers as { withTheme: boolean }
-        const themeName = withTheme ? resolveDependency('theme', answers) : null
-        const destination = copyTemplate('app-storybook', path.join('apps', 'storybook'))
-        if (themeName) {
-          const themeDir = listWorkspaces('packages').find((w) => w.name === themeName)?.dir ?? 'theme'
-          addStorybookTheme(destination, themeName, themeDir)
+        const { theme } = answers as { theme?: string }
+        if (!theme || theme === NO_THEME) {
+          const plain = copyTemplate('app-storybook', path.join('apps', 'storybook'))
+          renamePackage(plain, '@lukasbriza/storybook-template', '@lukasbriza/storybook')
+          return 'Created apps/storybook from templates/app-storybook'
         }
-        return `Created apps/storybook from templates/app-storybook${themeName ? ` (+ ${themeName})` : ''}`
+
+        const workspace = listWorkspaces('packages').find((w) => w.name === theme)
+        if (!workspace) throw new Error(`No theme package ${theme} in packages/.`)
+        const variant = variantOf(workspace)
+
+        const destination = copyTemplate('app-storybook', path.join('apps', 'storybook'), variant)
+        // The overlay is written for the canonical theme; the package may have been renamed.
+        renamePackage(destination, '@lukasbriza/storybook-template', '@lukasbriza/storybook')
+        rewriteNames(destination, { [templateName(templateFor('theme', variant))]: theme })
+        writeFileSync(path.join(destination, 'tsconfig.json'), storybookThemeTsconfig(workspace.dir))
+        return `Created apps/storybook from templates/app-storybook (+ ${theme}, ${variant})`
       },
       (answers) => {
         const { install } = answers as { install: boolean }
@@ -563,60 +702,50 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
   // Each takes a name, because `templates/*` is a workspace glob: keeping the canonical
   // name would create a duplicate workspace and consumers would link to the template.
 
-  type PackageSpec = { template: string; role: string; dependencies: string[]; description: string }
-
   const packageSpecs: PackageSpec[] = [
     {
-      template: 'package-tokens',
       role: 'tokens',
       dependencies: [],
       description: 'Scaffold the framework-free design tokens package from templates/package-tokens',
     },
     {
-      template: 'package-api',
       role: 'api',
       dependencies: [],
       description: 'Scaffold the shared API package (openapi-fetch + $api) from templates/package-api',
     },
     {
-      template: 'package-theme',
       role: 'theme',
       dependencies: ['tokens'],
-      description: 'Scaffold the shared MUI theme package from templates/package-theme (needs tokens)',
+      description:
+        'Scaffold the shared theme package from templates/package-theme or package-theme-css (needs tokens; styling: emotion or css-modules)',
+      styling: true,
     },
     {
-      template: 'package-styles',
       role: 'styles',
       dependencies: ['theme'],
-      description: 'Scaffold the shared styles package from templates/package-styles (needs theme)',
+      description:
+        'Scaffold the shared styles package from templates/package-styles or package-styles-css (needs theme; styling follows it)',
     },
     {
-      template: 'package-components',
       role: 'components',
       dependencies: ['theme', 'styles'],
-      description: 'Scaffold the component library from templates/package-components (needs theme + styles)',
+      description:
+        'Scaffold the component library from templates/package-components or package-components-css (needs theme + styles of one styling)',
     },
   ]
 
   for (const spec of packageSpecs) {
-    plop.setGenerator(spec.template, {
+    plop.setGenerator(`package-${spec.role}`, {
       description: `${spec.description} into packages/<name>`,
+      // `styling` only for the head of a chain (the theme); the rest follow the packages they depend on.
       prompts: [
         packageNamePrompt(spec.role),
         ...spec.dependencies.map((dependency) => dependencyPrompt(dependency)),
         installPrompt,
+        ...(spec.styling ? [stylingPrompt] : []),
       ],
       actions: [
-        (answers) => {
-          const { name } = answers as { name: string }
-          scaffoldPackage(spec.template, spec.role, name, spec.dependencies, answers)
-          const wired = spec.dependencies
-            .map((dependency) => resolveDependency(dependency, answers as Record<string, unknown>))
-            .join(', ')
-          return `Created packages/${name} as ${SCOPE}/${name} from templates/${spec.template}${
-            wired ? `, wired to ${wired}` : ''
-          }`
-        },
+        (answers) => scaffoldPackage(spec, (answers as { name: string }).name, answers),
         (answers) => {
           const { name, install } = answers as { name: string; install: boolean }
           return finalize(`${SCOPE}/${name}`, install)

@@ -1,0 +1,22 @@
+/*
+ * App-wide rules: a reset and element defaults. Component styles live in CSS Modules next to the component.
+ * With the monorepo theme, import its stylesheets before these rules:
+ *   @import '@lukasbriza/theme-css/theme.css';
+ *   @import '@lukasbriza/theme-css/base.css';
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 20px;
+}

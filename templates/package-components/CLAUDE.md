@@ -1,6 +1,8 @@
 # CLAUDE.md — components package (@lukasbriza/components)
 
-Shared React component library. Inherits root `CLAUDE.md`.
+Shared React component library on MUI (the `emotion` styling variant). Inherits root `CLAUDE.md`.
+The `css-modules` variant (Base UI + CSS Modules, server components) is `templates/package-components-css`; a chain uses
+one variant.
 
 ## Stack
 

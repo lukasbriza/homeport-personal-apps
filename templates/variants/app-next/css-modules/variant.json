@@ -1,0 +1,36 @@
+{
+  "remove": ["src/layout/registry"],
+  "removeDependencies": ["@emotion/cache", "@emotion/is-prop-valid", "@emotion/react", "@emotion/styled"],
+  "replace": [
+    {
+      "file": "CLAUDE.md",
+      "from": "- Styling: MUI + `@emotion` with an SSR registry (`src/layout/registry`).",
+      "to": "- Styling: **CSS Modules** + CSS custom properties (`src/layout/globals.css`). No CSS-in-JS, so pages stay server components."
+    },
+    {
+      "file": "CLAUDE.md",
+      "from": "root/web layouts + emotion SSR `registry/`; wraps",
+      "to": "root/web layouts + `globals.css`; wraps"
+    },
+    {
+      "file": "CLAUDE.md",
+      "section": "## Styling (MUI + emotion SSR)",
+      "to": "## Styling (CSS Modules)\n\n- A component's styles live next to it: `<name>.module.css`, imported as `styles` (`styles.root`). Variants are\n  `data-*` attributes (`data-tone='primary'`), not generated class names.\n- Global rules (reset, element defaults) go to `src/layout/globals.css`, imported once by the web layout.\n- To use the monorepo theme, scaffold the `css-modules` variant of `theme`, `styles` and `components`, add them to\n  `dependencies` and import `@lukasbriza/theme-css/theme.css` and `base.css` first in `globals.css`. Read colours, spacing\n  and type through `var(--…)`, never hard-code them.\n- `'use client'` only on a component with state, effects or events. ESLint forbids `@mui/*` and `@emotion/*` here: they\n  would pull CSS-in-JS back into the server components.\n- When consuming a monorepo package, add it to `next.config.mjs` → `transpilePackages` (dev list) so it transpiles\n  correctly.\n"
+    },
+    {
+      "file": "README.md",
+      "from": "@mui,\n@emotion,\n@lukasbriza/theme - need to be uncommented,",
+      "to": "CSS Modules,\n@lukasbriza/theme-css - import its CSS in src/layout/globals.css,"
+    },
+    {
+      "file": "src/i18n/locales/en.ts",
+      "from": "i18n, MUI and a typed API client",
+      "to": "i18n, CSS Modules and a typed API client"
+    },
+    {
+      "file": "src/i18n/locales/cs.ts",
+      "from": "s i18n, MUI a typovaným API klientem",
+      "to": "s i18n, CSS Modules a typovaným API klientem"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 # CLAUDE.md — styles package (@lukasbriza/styles)
 
-Themed `styled` helper + prop utilities on top of MUI. Inherits root `CLAUDE.md`.
+Themed `styled` helper + prop utilities on top of MUI (the `emotion` styling variant). Inherits root `CLAUDE.md`.
+The `css-modules` variant is `templates/package-styles-css`; a chain uses one variant.
 
 ## Stack
 

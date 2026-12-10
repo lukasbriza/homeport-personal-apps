@@ -1,5 +1,7 @@
+import { existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import type { StorybookConfig } from '@storybook/react-vite'
 
@@ -8,8 +10,15 @@ const require = createRequire(import.meta.url)
 // Resolve an addon/framework package to an absolute path (pnpm-safe).
 const getAbsolutePath = (value: string): string => path.dirname(require.resolve(path.join(value, 'package.json')))
 
-// ADD SOURCES FOR STORIES e.g. packages/components
-const packages = ['packages/components', 'packages/theme', 'packages/icons']
+// Stories come from every `packages/<name>/stories` folder, whatever the package is called here.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const packagesDir = path.join(repoRoot, 'packages')
+
+const packages = existsSync(packagesDir)
+  ? readdirSync(packagesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && existsSync(path.join(packagesDir, entry.name, 'stories')))
+      .map((entry) => `packages/${entry.name}`)
+  : []
 
 const titlePrefix = (workspace: string) => {
   const [, name] = workspace.split('/')

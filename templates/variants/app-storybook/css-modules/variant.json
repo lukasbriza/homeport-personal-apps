@@ -1,0 +1,12 @@
+{
+  "remove": ["config/preview.tsx"],
+  "addDependencies": { "@lukasbriza/theme-css": "workspace:*" },
+  "removeDependencies": ["@emotion/babel-plugin", "@emotion/react", "@emotion/styled"],
+  "replace": [
+    {
+      "file": "CLAUDE.md",
+      "section": "## Theme integration",
+      "to": "## Theme integration\n\n- This copy was scaffolded with the `css-modules` theme: `config/preview.tsx` imports `theme.css` and `base.css` of\n  `@lukasbriza/theme-css` (custom properties and the page defaults) and offers its backgrounds, and `tsconfig.json`\n  references the theme package. There is no provider: styles are plain CSS, and `@emotion/*` is not installed.\n- Docs pages that show components wrap them in `<Unstyled>` so the Storybook docs styles do not leak into them.\n- A story library built on the other variant (`emotion`) does not render here: scaffold Storybook again with that\n  theme.\n"
+    }
+  ]
+}

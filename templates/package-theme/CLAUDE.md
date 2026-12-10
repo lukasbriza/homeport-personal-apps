@@ -1,6 +1,8 @@
 # CLAUDE.md — theme package (@lukasbriza/theme)
 
-Shared MUI theme. Inherits monorepo conventions from the root `CLAUDE.md`.
+Shared MUI theme (the `emotion` styling variant). Inherits monorepo conventions from the root `CLAUDE.md`.
+The `css-modules` variant (CSS custom properties, no MUI/Emotion) is `templates/package-theme-css`; both read the
+same `@lukasbriza/tokens`. A chain (theme → styles → components) uses one variant.
 
 ## Stack
 

@@ -1,0 +1,40 @@
+/* The global rules of the design: what a page has before any component. An app imports it once, after `theme.css`. */
+@layer base, shared;
+
+@layer base {
+  html {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: inherit;
+  }
+
+  strong,
+  b {
+    font-weight: var(--font-weight-bold);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-page-background);
+    color: var(--color-page-text);
+    font-family: var(--font-family-text);
+  }
+
+  body::backdrop {
+    background-color: var(--color-page-background);
+  }
+
+  @media print {
+    body {
+      background-color: var(--color-common-white);
+    }
+  }
+}

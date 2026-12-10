@@ -1,22 +1,23 @@
-# CLAUDE.md — Storybook app (@lukasbriza/storybook)
+# CLAUDE.md — Storybook app
 
 Storybook host for the monorepo's packages. Inherits root `CLAUDE.md`.
 
 ## Stack
 
-- Storybook 8 + React + Vite (`@storybook/react-vite`). Config in `config/` (`--config-dir config`).
+- Storybook 10 + React + Vite (`@storybook/react-vite`). Config in `config/` (`--config-dir config`).
 - Built static (`storybook build`) → `storybook-static`, served via `serve`.
 
 ## How stories are collected
 
-- `config/main.ts` lists workspaces in `packages` and pulls their `stories/**` (mdx + \*.stories.tsx).
-  Add a package there to surface its stories (e.g. `packages/components`).
+- `config/main.ts` pulls `stories/**` (mdx + \*.stories.ts/tsx) from every `packages/<name>/stories` folder, so a new
+  package shows up without editing the config.
 - Story files live in each package's `stories/` dir, not here.
 
 ## Theme integration
 
-- Scaffold with `turbo gen app-storybook` and answer "yes" to theme to wire
-  `@lukasbriza/theme` into `config/preview.tsx` (ThemeProvider + backgrounds) and the tsconfig.
+- Scaffold with `turbo gen app-storybook` and pick a theme package to wire it into `config/preview.tsx` and the
+  tsconfig. The variant follows the theme: `@lukasbriza/theme` (MUI + Emotion) gets a `ThemeProvider` and backgrounds,
+  `@lukasbriza/theme-css` (CSS Modules) imports its stylesheets. Without a theme, stories render unstyled.
 
 ## Conventions
 

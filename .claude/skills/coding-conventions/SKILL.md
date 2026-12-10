@@ -1,6 +1,6 @@
 ---
 name: coding-conventions
-description: Use when writing, editing, or reviewing any code in this monorepo — TypeScript, React/MUI, Next.js, React Native (Expo), or NestJS — components, hooks, routes, modules, types, state, or naming. Covers conventions on top of @lukasbriza/eslint-config; read references/<framework>.md for framework specifics.
+description: Use when writing, editing, or reviewing any code in this monorepo — TypeScript, React (MUI + Emotion or CSS Modules + Base UI), Next.js, React Native (Expo), or NestJS — components, hooks, routes, modules, types, state, or naming. Covers conventions on top of @lukasbriza/eslint-config; read references/<framework>.md for framework specifics.
 ---
 
 ## Overview
@@ -9,7 +9,7 @@ Cross-cutting conventions, whole monorepo. Mechanical rules (formatting, import 
 
 | Working on… | Read |
 |---|---|
-| React / MUI components, hooks, styling | `references/react.md` |
+| React components, hooks, styling (MUI + Emotion **or** CSS Modules + Base UI) | `references/react.md` |
 | React Native (Expo), @emotion/native, Expo Router | `references/react-native.md` |
 | Next.js App Router, RSC, i18n | `references/nextjs.md` |
 | NestJS modules, DTOs, Prisma | `references/nestjs.md` |
@@ -53,7 +53,7 @@ Handler naming:
 
 - **Arrow-function consts**, not `function` declarations. Exceptions: generator functions, Next route handlers (`export const GET = async …` preferred, `function` allowed). `class` only for Nest providers/decorated classes + custom `Error` subclasses.
 - **Named exports.** Default export only where framework requires (Next `page`/`layout` re-exports, Nest `bootstrap`, config files).
-- `type` over `interface` (enforced). `interface` only for MUI module augmentation.
+- `type` over `interface` (enforced). `interface` only for MUI module augmentation or a global augmentation (`declare global`).
 - Compose types with `Pick` / `Omit` / `&`, no re-declared shapes.
 - `ReactNode` for children — never `JSX.Element`. Import React types direct (`import type { ChangeEvent } from 'react'`), never `React.ChangeEvent`.
 

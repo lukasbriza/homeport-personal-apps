@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sync template-owned files from @lukasbriza/monorepo-template into this project.
-# Reviewable 3-way merge; never touches apps/* or packages/*.
+# Reviewable 3-way merge; never touches apps/* or packages/* (what you scaffolded stays as it is).
 set -euo pipefail
 
 TEMPLATE_REMOTE="${TEMPLATE_REMOTE:-template}"
@@ -12,6 +12,7 @@ REF_FILE=".claude/.template-ref"
 OWNED=(
   ".claude"
   "turbo/generators"
+  "templates"
   "docker"
   ".husky"
   ".editorconfig"
@@ -64,8 +65,22 @@ BRANCH="chore/template-sync-$(date +%Y%m%d-%H%M%S)"
 git checkout -b "$BRANCH"
 
 set +e
-echo "$PATCH" | git apply --3way --whitespace=nowarn
+APPLY_OUTPUT="$(echo "$PATCH" | git apply --3way --whitespace=nowarn 2>&1)"
 STATUS=$?
+echo "$APPLY_OUTPUT"
+
+# `git apply` is all-or-nothing for a file it cannot merge, e.g. a template the template repo deleted but you edited.
+# Then nothing is applied at all, so apply the rest without those files and list them for a manual decision.
+SKIPPED=()
+if [[ $STATUS -ne 0 ]] && git diff --quiet && git diff --cached --quiet; then
+  mapfile -t SKIPPED < <(echo "$APPLY_OUTPUT" | sed -n 's/^error: \(.*\): patch does not apply$/\1/p')
+  if [[ ${#SKIPPED[@]} -gt 0 ]]; then
+    EXCLUDES=()
+    for skipped in "${SKIPPED[@]}"; do EXCLUDES+=("--exclude=$skipped"); done
+    echo "$PATCH" | git apply --3way --whitespace=nowarn "${EXCLUDES[@]}"
+    STATUS=$?
+  fi
+fi
 set -e
 
 mkdir -p "$(dirname "$REF_FILE")"
@@ -76,5 +91,9 @@ if [[ $STATUS -eq 0 ]]; then
   echo "Template delta applied cleanly on branch '$BRANCH'."
 else
   echo "Applied with conflicts — resolve the markers, then 'git add' the files."
+fi
+if [[ ${#SKIPPED[@]} -gt 0 ]]; then
+  echo "NOT applied, changed both here and in the template — decide by hand (see 'git diff $LAST_REF $NEW_REF -- <path>' in the template):"
+  printf '  %s\n' "${SKIPPED[@]}"
 fi
 echo "Review the diff, then: git commit -m \"chore: sync template $(date +%F)\""

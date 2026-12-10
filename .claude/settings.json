@@ -3,6 +3,10 @@
   "outputStyle": "Quick Scan",
   "disableClaudeAiConnectors": true,
   "enableAllProjectMcpServers": true,
+  "env": {
+    "PYTHONUTF8": "1",
+    "PYTHONIOENCODING": "utf-8"
+  },
   "permissions": {
     "deny": [
       "Read(./pnpm-lock.yaml)",
@@ -21,6 +25,15 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-generated.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/graph-first.mjs\""
           }
         ]
       }

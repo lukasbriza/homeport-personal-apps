@@ -16,7 +16,7 @@ export { RootLayout as default, generateMetadata, generateStaticParams } from '@
 |---|---|
 | `src/app/[locale]/**` | route files — re-export only, no logic |
 | `src/modules/<feature>/` | feature pages/components (`page.tsx`, etc.) |
-| `src/layout/**` | layouts + emotion SSR `registry/` |
+| `src/layout/**` | layouts + emotion SSR `registry/` (emotion variant) or `globals.css` (css-modules variant) |
 | `src/i18n/**` | next-international config, `client`, `server`, `locales/` |
 | `src/lib/api.ts` | binds shared `@lukasbriza/api` → `$api` |
 | `src/shared/types.ts` | shared route types |
@@ -26,6 +26,7 @@ Import via `@/*` alias, never long relative paths.
 ## Server vs client components
 
 - Server Component default. Add `'use client'` only for interactivity/browser APIs, low in tree as possible.
+- Styling decides how server-friendly the page is: the `css-modules` variant has no CSS-in-JS runtime, so components stay server components; the `emotion` variant needs the registry and its styled components are client components.
 - Data fetching in Server Components (`async` page). See `web-performance`: `client-fetch-on-server`.
 
 ## Route types

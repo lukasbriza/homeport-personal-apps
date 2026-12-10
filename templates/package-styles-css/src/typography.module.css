@@ -1,0 +1,86 @@
+/* The type scale of the design. A module takes a variant with `composes`; its own rules then win over the layer. */
+@layer base, shared;
+
+@layer shared {
+  .heading-1 {
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-heading-1);
+    line-height: var(--line-height-heading-1);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .heading-2 {
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-heading-2);
+    line-height: var(--line-height-heading-2);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .heading-3 {
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-heading-3);
+    line-height: var(--line-height-heading-3);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .heading-4 {
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-heading-4);
+    line-height: var(--line-height-heading-4);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .heading-5 {
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-heading-5);
+    line-height: var(--line-height-heading-5);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .text-s {
+    font-family: var(--font-family-text);
+    font-size: var(--font-size-text-s);
+    line-height: var(--line-height-text-s);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .text-m {
+    font-family: var(--font-family-text);
+    font-size: var(--font-size-text-m);
+    line-height: var(--line-height-text-m);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .text-l {
+    font-family: var(--font-family-text);
+    font-size: var(--font-size-text-l);
+    line-height: var(--line-height-text-l);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .text-xl {
+    font-family: var(--font-family-text);
+    font-size: var(--font-size-text-xl);
+    line-height: var(--line-height-text-xl);
+    font-weight: var(--font-weight-regular);
+  }
+
+  /* Below the md breakpoint the first three headings are smaller. */
+  @media (max-width: 1024px) {
+    .heading-1 {
+      font-size: var(--font-size-heading-1-narrow);
+      line-height: var(--line-height-heading-1-narrow);
+    }
+
+    .heading-2 {
+      font-size: var(--font-size-heading-2-narrow);
+      line-height: var(--line-height-heading-2-narrow);
+    }
+
+    .heading-3 {
+      font-size: var(--font-size-heading-3-narrow);
+      line-height: var(--line-height-heading-3-narrow);
+    }
+
+  }
+}

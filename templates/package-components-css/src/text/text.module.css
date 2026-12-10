@@ -1,0 +1,16 @@
+/* A tone is a `data-tone` attribute, not a class name: the attribute can be tested without evaluating the CSS. */
+.root {
+  margin: 0;
+}
+
+.root[data-tone='primary'] {
+  color: var(--color-body-text-primary);
+}
+
+.root[data-tone='secondary'] {
+  color: var(--color-body-text-secondary);
+}
+
+.root[data-tone='contrast'] {
+  color: var(--color-body-text-contrast);
+}

@@ -22,6 +22,7 @@ Scaffold a new workspace using the repo's `turbo gen` generators. Arguments: `$A
 
 | type | dest | prompt order → `--args` | prerequisites |
 |---|---|---|---|
+<<<<<<< ours
 | `app-next` | `apps/<name>` | `<name> <install>` | — |
 | `app-nest` | `apps/<name>` | `<name> <withPrisma> <install>` | — |
 <<<<<<< ours
@@ -31,13 +32,21 @@ Scaffold a new workspace using the repo's `turbo gen` generators. Arguments: `$A
 | `package-components` | `packages/components` (fixed) | `<install>` | `package-theme`, `package-styles` |
 =======
 | `app-storybook` | `apps/storybook` (fixed) | `<withTheme> [theme-pkg] <install>` | theme if `withTheme` |
+=======
+| `app-next` | `apps/<name>` | `<name> <install> <styling>` | — |
+| `app-react` | `apps/<name>` | `<name> <install> <styling>` | — |
+| `app-mobile` | `apps/<name>` | `<name> <install>` | — |
+| `app-nest` | `apps/<name>` | `<name> <withPrisma> <install>` | — |
+| `app-storybook` | `apps/storybook` (fixed) | `<theme-pkg or none> <install>` | theme package, unless `none` |
+>>>>>>> theirs
 | `package-tokens` | `packages/<name>` | `<name> <install>` | — |
 | `package-api` | `packages/<name>` | `<name> <install>` | — |
-| `package-theme` | `packages/<name>` | `<name> <tokens-pkg> <install>` | `package-tokens` |
+| `package-theme` | `packages/<name>` | `<name> <tokens-pkg> <install> <styling>` | `package-tokens` |
 | `package-styles` | `packages/<name>` | `<name> <theme-pkg> <install>` | `package-theme` |
 | `package-components` | `packages/<name>` | `<name> <theme-pkg> <styles-pkg> <install>` | `package-theme`, `package-styles` |
 >>>>>>> theirs
 
+<<<<<<< ours
 Booleans are `true`/`false`. Examples:
 
 ```bash
@@ -47,8 +56,23 @@ pnpm turbo gen app-storybook --args true true         # +theme, install
 <<<<<<< ours
 pnpm turbo gen package-styles --args true
 =======
+=======
+`<styling>` is `emotion` (MUI + Emotion, the default) or `css-modules` (CSS Modules + Base UI, server components). **Always pass it** — it is the last prompt, and a call without it opens an interactive prompt (or does nothing without a terminal). Ask the user which one when they did not say; do not assume. `package-styles`, `package-components` and `app-storybook` take no `styling`: the variant follows the theme package they are given.
+
+Booleans are `true`/`false`. **Always pass `--args`** (map answers positionally) instead of letting
+the prompt open interactively — turbo's interactive stdin drops keystrokes on Windows, and `--args`
+is scriptable. Examples:
+
+```bash
+pnpm turbo gen app-next --args my-web true emotion
+pnpm turbo gen app-react --args my-web true css-modules
+pnpm turbo gen app-mobile --args my-app true
+pnpm turbo gen app-nest --args my-api true true       # name, +Prisma, install
+pnpm turbo gen app-storybook --args @lukasbriza/coffra-theme true   # theme package (or `none`), install
+>>>>>>> theirs
 pnpm turbo gen package-tokens --args coffra-tokens true
 pnpm turbo gen package-api --args coffra-api true
+pnpm turbo gen package-theme --args coffra-theme @lukasbriza/coffra-tokens true css-modules
 pnpm turbo gen package-styles --args coffra-styles @lukasbriza/coffra-theme true
 pnpm turbo gen package-components --args coffra-components @lukasbriza/coffra-theme @lukasbriza/coffra-styles true
 >>>>>>> theirs
@@ -58,9 +82,9 @@ A `*-pkg` argument is the **full package name** of an existing workspace, scope 
 dependency prompt is a list of real candidates, so a folder name or a bare role will not match.
 Read the names from `packages/*/package.json` first; do not guess them.
 
-The dependency prompts are always present when a candidate exists, so the positions above are
-stable. They disappear only when no candidate exists at all, and then the generator fails naming
-the prerequisite — which is the message to relay rather than working around.
+The dependency prompts are always present, so the positions above are stable. With no candidate at all the generator fails naming the prerequisite — which is the message to relay rather than working around.
+
+**Variants never mix.** A `*-pkg` of `styles`, `components` or `app-storybook` must have the same styling as the theme it belongs to. The list of candidates shows the variant of each (`css-modules` or `emotion`); read it from `scaffoldedFrom` in `packages/*/package.json` (`package-theme-css` = `css-modules`, `package-theme` = `emotion`, no marker = `emotion`). If the packages the user named differ, the generator stops with a message: relay it and ask which variant they want instead of picking one.
 
 ## Notes
 
@@ -73,7 +97,11 @@ the prerequisite — which is the message to relay rather than working around.
   name: `templates/*` are workspaces, so a copy keeping its canonical name would collide with its
   own template and consumers would link to the template. The default is `<repo>-<role>`, and a
   name any workspace already uses is refused.
+<<<<<<< ours
 - `app-storybook`'s theme argument is conditional: with `withTheme=false` pass `<false> <install>`,
   with `withTheme=true` pass `<true> <theme-pkg> <install>`.
+>>>>>>> theirs
+=======
+- `app-storybook`'s first argument is the theme package name, or `none` for a Storybook without a theme.
 >>>>>>> theirs
 - Do not hand-edit scaffolded output to "fix" a template — conventions live in `templates/`.

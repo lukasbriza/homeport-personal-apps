@@ -1,0 +1,46 @@
+{
+  "name": "@lukasbriza/styles-css",
+  "version": "0.0.0",
+  "private": true,
+  "sideEffects": [
+    "*.css"
+  ],
+  "type": "module",
+  "exports": {
+    "./typography.module.css": "./dist/typography.module.css",
+    "./utilities.module.css": "./dist/utilities.module.css"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "prebuild": "rimraf dist",
+    "build": "node scripts/copy-css.mjs",
+    "cleanup": "rimraf .eslintcache .turbo tsconfig.tsbuildinfo coverage dist node_modules",
+    "dev": "pnpm run build --watch",
+    "fix": "run-p ts format:fix lint:fix",
+    "format": "prettier --check \"./**/*.{json,md,mdx}\"",
+    "format:fix": "pnpm run format --write",
+    "lint": "eslint --cache .",
+    "lint:fix": "pnpm run lint --fix",
+    "test": "vitest run",
+    "ts": "tsc --build tsconfig.json"
+  },
+  "dependencies": {
+    "@lukasbriza/theme-css": "workspace:*"
+  },
+  "devDependencies": {
+    "@lukasbriza/eslint-config": "workspace:*",
+    "@lukasbriza/ts-config": "workspace:*",
+    "@storybook/addon-docs": "10.4.6",
+    "@types/node": "22.20.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "storybook": "10.4.6",
+    "typescript": "5.9.3",
+    "vitest": "4.1.10"
+  }
+}

@@ -1,0 +1,47 @@
+/* The look of the switch follows the `data-*` attributes Base UI puts on its parts. */
+.root {
+  composes: text-m from '@lukasbriza/styles-css/typography.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-body-text-primary);
+}
+
+.track {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--size-10);
+  height: var(--size-6);
+  padding: var(--space-0);
+  border: 0;
+  border-radius: var(--radius-4xl);
+  background-color: var(--color-surface-secondary);
+  cursor: pointer;
+}
+
+.track[data-checked] {
+  background-color: var(--color-primary-main);
+}
+
+.track[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.track:focus-visible {
+  outline: var(--space-1) solid var(--color-border-primary);
+  outline-offset: var(--space-1);
+}
+
+.thumb {
+  width: var(--size-5);
+  height: var(--size-5);
+  border-radius: var(--radius-4xl);
+  background-color: var(--color-surface-contrast);
+  transform: translateX(var(--space-0));
+}
+
+.thumb[data-checked] {
+  transform: translateX(var(--size-4));
+}
